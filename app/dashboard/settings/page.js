@@ -1,2 +1,4 @@
-import { Preferences } from '@/components/dashboard/Dashboard';
-export default function Page(){return <Preferences/>;}
+import { Preferences } from "@/components/dashboard/Dashboard";
+export default function Page() {
+  return <Preferences />;
+}

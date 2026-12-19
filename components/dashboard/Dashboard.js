@@ -1,20 +1,462 @@
-'use client';
-import { useEffect, useState } from 'react';
-import { usePathname } from 'next/navigation';
-import { LayoutDashboard, ChartNoAxesColumn, Clapperboard, Settings, ArrowUpRight, Camera, Mic, Wifi, FolderOpen, Trash2, Download } from 'lucide-react';
-import { Logo, Button, Segmented } from '@/components/ui';
-import { historyStore } from '@/lib/historyStore';
-import { api } from '@/lib/client/duoClient';
-import { DOWNLOAD_URL } from '@/lib/brand';
-const empty={totalSeconds:0,sessions:0,filesShared:0,recordedBytes:0,perDay:[]};
-const labelDate = ms => new Date(ms).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
-const hours = s => (s/3600).toFixed(1);
-const bytes = b => (b/1024/1024).toFixed(1);
-function useSettings(){const [settings,setSettings]=useState({displayName:'',cameraId:'',micId:''});useEffect(()=>{if(window.duo?.settings)window.duo.settings.get().then(setSettings);else setSettings(JSON.parse(localStorage.getItem('duo-settings')||'{}'));},[]);async function save(key,value){const next={...settings,[key]:value};setSettings(next);if(window.duo?.settings)await window.duo.settings.set(key,value);else localStorage.setItem('duo-settings',JSON.stringify(next));}return [settings,save];}
-export function Shell({children}){const path=usePathname();const links=[[LayoutDashboard,'Overview','/dashboard/'],[ChartNoAxesColumn,'Usage','/dashboard/usage/'],[Clapperboard,'Recordings','/dashboard/recordings/'],[Settings,'Settings','/dashboard/settings/']];return <div className="dashboard-shell"><aside className="dashboard-sidebar"><div className="sidebar-top"><a href="/dashboard/"><Logo/></a><span className="mono">STUDIO</span></div><nav aria-label="Dashboard navigation"><span className="mono sidebar-label">WORKSPACE</span>{links.map(([Icon,title,href])=><a key={title} className={path===href||path===href.slice(0,-1)?'active':''} href={href}><Icon size={18}/>{title}</a>)}</nav><div className="sidebar-start card"><span className="mono">READY TO CONNECT?</span><h3>A room for two.</h3><Button href="/studio/" icon={ArrowUpRight}>Start a room</Button></div></aside><main className="dashboard-main">{children}</main></div>;}
-function Heading({title,sub}){return <header className="dash-heading"><h1>{title}</h1><p>{sub}</p></header>;}
-function SessionList({rows}){return rows.length?<div className="session-list">{rows.map(r=><div key={r.id}><div><strong>{r.peerName||'Guest'}</strong><span>{r.role==='host'?'Hosted':'Joined'} · {labelDate(r.startedAt)}</span></div><span>{Math.round(r.durationSec/60)} min</span></div>)}</div>:<div className="dash-empty">Your sessions show up here.</div>;}
-export function Overview(){const [settings]=useSettings(),[summary,setSummary]=useState(empty),[rows,setRows]=useState([]),[ice,setIce]=useState('Checking…'),[version,setVersion]=useState('1.0.0'),[devices,setDevices]=useState([]);useEffect(()=>{historyStore.summary(30).then(setSummary);historyStore.list(5).then(setRows);api.ice().then(r=>setIce(r.iceServers?.some(s=>JSON.stringify(s.urls).includes('turn:'))?'Relay available':'Direct only')).catch(()=>setIce('Unavailable'));window.duo?.version?.().then(setVersion);navigator.mediaDevices?.enumerateDevices?.().then(setDevices).catch(()=>{});},[]);const camera=devices.find(d=>d.deviceId===settings.cameraId)?.label||'Default camera',mic=devices.find(d=>d.deviceId===settings.micId)?.label||'Default microphone';return <Shell><Heading title={`Welcome back, ${settings.displayName||'there'}.`} sub="Your space for conversations, files and recordings."/><div className="overview-grid"><div className="card setup-card"><span className="mono">YOUR SETUP</span><h2>Everything in place.</h2><div className="setup-lines"><span><Camera size={16}/>{camera}</span><span><Mic size={16}/>{mic}</span><span><Wifi size={16}/>{ice}</span><span>App version {version}</span></div><div className="setup-actions"><Button href="/studio/" variant="yellow">Start a room</Button><Button href="/dashboard/usage/" variant="white">See usage</Button></div></div><div className="card dark-card last-card"><span className="mono">LAST 30 DAYS</span><div><strong>{hours(summary.totalSeconds)}</strong><span>hours on call</span></div><div><strong>{summary.sessions}</strong><span>sessions</span></div><div><strong>{summary.filesShared}</strong><span>files shared</span></div></div></div><div className="dash-subhead"><h2>Recent sessions</h2><a href="/dashboard/usage/">View all →</a></div><SessionList rows={rows}/></Shell>;}
-export function Usage(){const [days,setDays]=useState(30),[data,setData]=useState(empty),[rows,setRows]=useState([]),[tip,setTip]=useState(-1);useEffect(()=>{historyStore.summary(days).then(setData);historyStore.list(200).then(setRows);},[days]);const max=Math.max(1,...data.perDay.map(x=>x.hours));return <Shell><Heading title="Usage." sub="A clear view of your conversations on this device."/><Segmented yellow options={[7,30,90].map(n=>({label:`${n} days`,value:n}))} value={days} onChange={setDays}/><div className="stats-grid">{[['Hours on call',hours(data.totalSeconds)],['Sessions',data.sessions],['Files shared',data.filesShared],['Recorded (MB)',bytes(data.recordedBytes)]].map(([t,v])=><div className="card stat-card" key={t}><span>{t}</span><strong>{v}</strong></div>)}</div><div className="card dark-card chart-card"><div className="chart-head"><h2>Hours per day</h2><span className="mono">LAST {days} DAYS</span></div><div className="bar-chart" role="img" aria-label="Hours on call per day">{data.perDay.map((d,i)=><button key={d.date} type="button" aria-label={`${d.date}: ${d.hours.toFixed(2)} hours`} onFocus={()=>setTip(i)} onBlur={()=>setTip(-1)} onMouseEnter={()=>setTip(i)} onMouseLeave={()=>setTip(-1)}><span style={{height:`${Math.max(2,d.hours/max*100)}%`}}/>{tip===i&&<small>{d.date}<br/>{d.hours.toFixed(2)} h</small>}</button>)}</div>{!data.totalSeconds&&<p className="chart-empty">Your call hours will appear here.</p>}</div><div className="card limits-card"><h2>Limits</h2><div><span>Guests in your room: 1 of 1</span><progress value="1" max="1"/></div><div><span>Max file size: {typeof window!=='undefined'&&window.duo?.isElectron?'2 GB':'500 MB in browser'}</span><progress value="1" max="1"/></div></div><div className="dash-subhead"><h2>Sessions</h2></div><SessionList rows={rows}/></Shell>;}
-export function Recordings(){const [rows,setRows]=useState(null),[thumbs,setThumbs]=useState({});useEffect(()=>{if(window.duo?.recordings)window.duo.recordings.list().then(items=>{setRows(items);items.forEach(x=>window.duo.recordings.thumbnail(x.id).then(t=>setThumbs(v=>({...v,[x.id]:t}))).catch(()=>{}));});},[]);async function remove(id){if(!confirm('Move this recording to the Recycle Bin?'))return;await window.duo.recordings.delete(id);setRows(rows.filter(x=>x.id!==id));}return <Shell><Heading title="Recordings." sub="Your exported videos, stored on this device." />{!rows?<div className="card recordings-browser"><Clapperboard size={32}/><h2>Recordings live in the Windows app.</h2><p>Browser recordings download directly as WebM files. Your MP4 library is available in the Windows app.</p><Button href={DOWNLOAD_URL} icon={Download}>Download for Windows</Button></div>:rows.length?<div className="recording-grid">{rows.map(r=><div className="card" key={r.id}>{thumbs[r.id]?<img src={thumbs[r.id]} alt="Recording preview"/>:<div className="record-placeholder"><Clapperboard/></div>}<h3>Duo recording</h3><p>{labelDate(r.createdAt)} · {Math.round(r.durationSec/60)} min · {bytes(r.size)} MB</p><div><button onClick={()=>window.duo.recordings.open(r.id)}>Open</button><button onClick={()=>window.duo.recordings.reveal(r.id)}>Show in folder</button><button onClick={()=>remove(r.id)} aria-label="Delete recording"><Trash2 size={15}/></button></div></div>)}</div>:<div className="dash-empty">Your MP4 exports show up here.</div>}</Shell>;}
-export function Preferences(){const [settings,save]=useSettings(),[devices,setDevices]=useState([]),[cleared,setCleared]=useState(false);useEffect(()=>{navigator.mediaDevices?.enumerateDevices?.().then(setDevices).catch(()=>{});},[]);async function clear(){if(!confirm('Clear session history on this device?'))return;await historyStore.clear();setCleared(true);}return <Shell><Heading title="Settings." sub="Your preferences stay on this device."/><div className="card settings-card"><h2>Profile and devices</h2><label>Display name<input value={settings.displayName||''} onChange={e=>save('displayName',e.target.value.slice(0,24))} maxLength={24}/></label><label>Default camera<select value={settings.cameraId||''} onChange={e=>save('cameraId',e.target.value)}><option value="">System default</option>{devices.filter(d=>d.kind==='videoinput').map(d=><option value={d.deviceId} key={d.deviceId}>{d.label||'Camera'}</option>)}</select></label><label>Default microphone<select value={settings.micId||''} onChange={e=>save('micId',e.target.value)}><option value="">System default</option>{devices.filter(d=>d.kind==='audioinput').map(d=><option value={d.deviceId} key={d.deviceId}>{d.label||'Microphone'}</option>)}</select></label></div><div className="card settings-card"><h2>Session history</h2><p>Remove local call history and usage totals. This does not delete downloaded files or recordings.</p><Button variant="white" onClick={clear} icon={Trash2}>Clear history</Button>{cleared&&<span role="status">History cleared.</span>}</div></Shell>;}
+"use client";
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import {
+  LayoutDashboard,
+  ChartNoAxesColumn,
+  Clapperboard,
+  Settings,
+  ArrowUpRight,
+  Camera,
+  Mic,
+  Wifi,
+  FolderOpen,
+  Trash2,
+  Download,
+} from "lucide-react";
+import { Logo, Button, Segmented } from "@/components/ui";
+import { historyStore } from "@/lib/historyStore";
+import { api } from "@/lib/client/duoClient";
+import { DOWNLOAD_URL } from "@/lib/brand";
+const empty = {
+  totalSeconds: 0,
+  sessions: 0,
+  filesShared: 0,
+  recordedBytes: 0,
+  perDay: [],
+};
+const labelDate = (ms) =>
+  new Date(ms).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+const hours = (s) => (s / 3600).toFixed(1);
+const bytes = (b) => (b / 1024 / 1024).toFixed(1);
+function useSettings() {
+  const [settings, setSettings] = useState({
+    displayName: "",
+    cameraId: "",
+    micId: "",
+  });
+  useEffect(() => {
+    if (window.duo?.settings) window.duo.settings.get().then(setSettings);
+    else setSettings(JSON.parse(localStorage.getItem("duo-settings") || "{}"));
+  }, []);
+  async function save(key, value) {
+    const next = { ...settings, [key]: value };
+    setSettings(next);
+    if (window.duo?.settings) await window.duo.settings.set(key, value);
+    else localStorage.setItem("duo-settings", JSON.stringify(next));
+  }
+  return [settings, save];
+}
+export function Shell({ children }) {
+  const path = usePathname();
+  const links = [
+    [LayoutDashboard, "Overview", "/dashboard/"],
+    [ChartNoAxesColumn, "Usage", "/dashboard/usage/"],
+    [Clapperboard, "Recordings", "/dashboard/recordings/"],
+    [Settings, "Settings", "/dashboard/settings/"],
+  ];
+  return (
+    <div className="dashboard-shell">
+      <aside className="dashboard-sidebar">
+        <div className="sidebar-top">
+          <a href="/dashboard/">
+            <Logo />
+          </a>
+          <span className="mono">STUDIO</span>
+        </div>
+        <nav aria-label="Dashboard navigation">
+          <span className="mono sidebar-label">WORKSPACE</span>
+          {links.map(([Icon, title, href]) => (
+            <a
+              key={title}
+              className={
+                path === href || path === href.slice(0, -1) ? "active" : ""
+              }
+              href={href}
+            >
+              <Icon size={18} />
+              {title}
+            </a>
+          ))}
+        </nav>
+        <div className="sidebar-start card">
+          <span className="mono">READY TO CONNECT?</span>
+          <h3>A room for two.</h3>
+          <Button href="/studio/" icon={ArrowUpRight}>
+            Start a room
+          </Button>
+        </div>
+      </aside>
+      <main className="dashboard-main">{children}</main>
+    </div>
+  );
+}
+function Heading({ title, sub }) {
+  return (
+    <header className="dash-heading">
+      <h1>{title}</h1>
+      <p>{sub}</p>
+    </header>
+  );
+}
+function SessionList({ rows }) {
+  return rows.length ? (
+    <div className="session-list">
+      {rows.map((r) => (
+        <div key={r.id}>
+          <div>
+            <strong>{r.peerName || "Guest"}</strong>
+            <span>
+              {r.role === "host" ? "Hosted" : "Joined"} ·{" "}
+              {labelDate(r.startedAt)}
+            </span>
+          </div>
+          <span>{Math.round(r.durationSec / 60)} min</span>
+        </div>
+      ))}
+    </div>
+  ) : (
+    <div className="dash-empty">Your sessions show up here.</div>
+  );
+}
+export function Overview() {
+  const [settings] = useSettings(),
+    [summary, setSummary] = useState(empty),
+    [rows, setRows] = useState([]),
+    [ice, setIce] = useState("Checking…"),
+    [version, setVersion] = useState("1.0.0"),
+    [devices, setDevices] = useState([]);
+  useEffect(() => {
+    historyStore.summary(30).then(setSummary);
+    historyStore.list(5).then(setRows);
+    api
+      .ice()
+      .then((r) =>
+        setIce(
+          r.iceServers?.some((s) => JSON.stringify(s.urls).includes("turn:"))
+            ? "Relay available"
+            : "Direct only",
+        ),
+      )
+      .catch(() => setIce("Unavailable"));
+    window.duo?.version?.().then(setVersion);
+    navigator.mediaDevices
+      ?.enumerateDevices?.()
+      .then(setDevices)
+      .catch(() => {});
+  }, []);
+  const camera =
+      devices.find((d) => d.deviceId === settings.cameraId)?.label ||
+      "Default camera",
+    mic =
+      devices.find((d) => d.deviceId === settings.micId)?.label ||
+      "Default microphone";
+  return (
+    <Shell>
+      <Heading
+        title={`Welcome back, ${settings.displayName || "there"}.`}
+        sub="Your space for conversations, files and recordings."
+      />
+      <div className="overview-grid">
+        <div className="card setup-card">
+          <span className="mono">YOUR SETUP</span>
+          <h2>Everything in place.</h2>
+          <div className="setup-lines">
+            <span>
+              <Camera size={16} />
+              {camera}
+            </span>
+            <span>
+              <Mic size={16} />
+              {mic}
+            </span>
+            <span>
+              <Wifi size={16} />
+              {ice}
+            </span>
+            <span>App version {version}</span>
+          </div>
+          <div className="setup-actions">
+            <Button href="/studio/" variant="yellow">
+              Start a room
+            </Button>
+            <Button href="/dashboard/usage/" variant="white">
+              See usage
+            </Button>
+          </div>
+        </div>
+        <div className="card dark-card last-card">
+          <span className="mono">LAST 30 DAYS</span>
+          <div>
+            <strong>{hours(summary.totalSeconds)}</strong>
+            <span>hours on call</span>
+          </div>
+          <div>
+            <strong>{summary.sessions}</strong>
+            <span>sessions</span>
+          </div>
+          <div>
+            <strong>{summary.filesShared}</strong>
+            <span>files shared</span>
+          </div>
+        </div>
+      </div>
+      <div className="dash-subhead">
+        <h2>Recent sessions</h2>
+        <a href="/dashboard/usage/">View all →</a>
+      </div>
+      <SessionList rows={rows} />
+    </Shell>
+  );
+}
+export function Usage() {
+  const [days, setDays] = useState(30),
+    [data, setData] = useState(empty),
+    [rows, setRows] = useState([]),
+    [tip, setTip] = useState(-1);
+  useEffect(() => {
+    historyStore.summary(days).then(setData);
+    historyStore.list(200).then(setRows);
+  }, [days]);
+  const max = Math.max(1, ...data.perDay.map((x) => x.hours));
+  return (
+    <Shell>
+      <Heading
+        title="Usage."
+        sub="A clear view of your conversations on this device."
+      />
+      <Segmented
+        yellow
+        options={[7, 30, 90].map((n) => ({ label: `${n} days`, value: n }))}
+        value={days}
+        onChange={setDays}
+      />
+      <div className="stats-grid">
+        {[
+          ["Hours on call", hours(data.totalSeconds)],
+          ["Sessions", data.sessions],
+          ["Files shared", data.filesShared],
+          ["Recorded (MB)", bytes(data.recordedBytes)],
+        ].map(([t, v]) => (
+          <div className="card stat-card" key={t}>
+            <span>{t}</span>
+            <strong>{v}</strong>
+          </div>
+        ))}
+      </div>
+      <div className="card dark-card chart-card">
+        <div className="chart-head">
+          <h2>Hours per day</h2>
+          <span className="mono">LAST {days} DAYS</span>
+        </div>
+        <div
+          className="bar-chart"
+          role="img"
+          aria-label="Hours on call per day"
+        >
+          {data.perDay.map((d, i) => (
+            <button
+              key={d.date}
+              type="button"
+              aria-label={`${d.date}: ${d.hours.toFixed(2)} hours`}
+              onFocus={() => setTip(i)}
+              onBlur={() => setTip(-1)}
+              onMouseEnter={() => setTip(i)}
+              onMouseLeave={() => setTip(-1)}
+            >
+              <span
+                style={{ height: `${Math.max(2, (d.hours / max) * 100)}%` }}
+              />
+              {tip === i && (
+                <small>
+                  {d.date}
+                  <br />
+                  {d.hours.toFixed(2)} h
+                </small>
+              )}
+            </button>
+          ))}
+        </div>
+        {!data.totalSeconds && (
+          <p className="chart-empty">Your call hours will appear here.</p>
+        )}
+      </div>
+      <div className="card limits-card">
+        <h2>Limits</h2>
+        <div>
+          <span>Guests in your room: 1 of 1</span>
+          <progress value="1" max="1" />
+        </div>
+        <div>
+          <span>
+            Max file size:{" "}
+            {typeof window !== "undefined" && window.duo?.isElectron
+              ? "2 GB"
+              : "500 MB in browser"}
+          </span>
+          <progress value="1" max="1" />
+        </div>
+      </div>
+      <div className="dash-subhead">
+        <h2>Sessions</h2>
+      </div>
+      <SessionList rows={rows} />
+    </Shell>
+  );
+}
+export function Recordings() {
+  const [rows, setRows] = useState(null),
+    [thumbs, setThumbs] = useState({});
+  useEffect(() => {
+    if (window.duo?.recordings)
+      window.duo.recordings.list().then((items) => {
+        setRows(items);
+        items.forEach((x) =>
+          window.duo.recordings
+            .thumbnail(x.id)
+            .then((t) => setThumbs((v) => ({ ...v, [x.id]: t })))
+            .catch(() => {}),
+        );
+      });
+  }, []);
+  async function remove(id) {
+    if (!confirm("Move this recording to the Recycle Bin?")) return;
+    await window.duo.recordings.delete(id);
+    setRows(rows.filter((x) => x.id !== id));
+  }
+  return (
+    <Shell>
+      <Heading
+        title="Recordings."
+        sub="Your exported videos, stored on this device."
+      />
+      {!rows ? (
+        <div className="card recordings-browser">
+          <Clapperboard size={32} />
+          <h2>Recordings live in the Windows app.</h2>
+          <p>
+            Browser recordings download directly as WebM files. Your MP4 library
+            is available in the Windows app.
+          </p>
+          <Button href={DOWNLOAD_URL} icon={Download}>
+            Download for Windows
+          </Button>
+        </div>
+      ) : rows.length ? (
+        <div className="recording-grid">
+          {rows.map((r) => (
+            <div className="card" key={r.id}>
+              {thumbs[r.id] ? (
+                <img src={thumbs[r.id]} alt="Recording preview" />
+              ) : (
+                <div className="record-placeholder">
+                  <Clapperboard />
+                </div>
+              )}
+              <h3>Duo recording</h3>
+              <p>
+                {labelDate(r.createdAt)} · {Math.round(r.durationSec / 60)} min
+                · {bytes(r.size)} MB
+              </p>
+              <div>
+                <button onClick={() => window.duo.recordings.open(r.id)}>
+                  Open
+                </button>
+                <button onClick={() => window.duo.recordings.reveal(r.id)}>
+                  Show in folder
+                </button>
+                <button
+                  onClick={() => remove(r.id)}
+                  aria-label="Delete recording"
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="dash-empty">Your MP4 exports show up here.</div>
+      )}
+    </Shell>
+  );
+}
+export function Preferences() {
+  const [settings, save] = useSettings(),
+    [devices, setDevices] = useState([]),
+    [cleared, setCleared] = useState(false);
+  useEffect(() => {
+    navigator.mediaDevices
+      ?.enumerateDevices?.()
+      .then(setDevices)
+      .catch(() => {});
+  }, []);
+  async function clear() {
+    if (!confirm("Clear session history on this device?")) return;
+    await historyStore.clear();
+    setCleared(true);
+  }
+  return (
+    <Shell>
+      <Heading title="Settings." sub="Your preferences stay on this device." />
+      <div className="card settings-card">
+        <h2>Profile and devices</h2>
+        <label>
+          Display name
+          <input
+            value={settings.displayName || ""}
+            onChange={(e) => save("displayName", e.target.value.slice(0, 24))}
+            maxLength={24}
+          />
+        </label>
+        <label>
+          Default camera
+          <select
+            value={settings.cameraId || ""}
+            onChange={(e) => save("cameraId", e.target.value)}
+          >
+            <option value="">System default</option>
+            {devices
+              .filter((d) => d.kind === "videoinput")
+              .map((d) => (
+                <option value={d.deviceId} key={d.deviceId}>
+                  {d.label || "Camera"}
+                </option>
+              ))}
+          </select>
+        </label>
+        <label>
+          Default microphone
+          <select
+            value={settings.micId || ""}
+            onChange={(e) => save("micId", e.target.value)}
+          >
+            <option value="">System default</option>
+            {devices
+              .filter((d) => d.kind === "audioinput")
+              .map((d) => (
+                <option value={d.deviceId} key={d.deviceId}>
+                  {d.label || "Microphone"}
+                </option>
+              ))}
+          </select>
+        </label>
+      </div>
+      <div className="card settings-card">
+        <h2>Session history</h2>
+        <p>
+          Remove local call history and usage totals. This does not delete
+          downloaded files or recordings.
+        </p>
+        <Button variant="white" onClick={clear} icon={Trash2}>
+          Clear history
+        </Button>
+        {cleared && <span role="status">History cleared.</span>}
+      </div>
+    </Shell>
+  );
+}
