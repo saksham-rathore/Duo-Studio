@@ -33,5 +33,7 @@ contextBridge.exposeInMainWorld('duo', {
     onProgress: (cb) => on('media:progress', cb),
   },
   settings: { get: () => invoke('settings:get'), set: (k, v) => invoke('settings:set', k, v) },
+  history: { add: row => invoke('history:add', row), list: limit => invoke('history:list', limit), summary: days => invoke('history:summary', days), clear: () => invoke('history:clear') },
+  recordings: { list: () => invoke('recordings:list'), thumbnail: id => invoke('recordings:thumbnail', id), open: id => invoke('recordings:open', id), reveal: id => invoke('recordings:reveal', id), delete: id => invoke('recordings:delete', id) },
   onUpdate: (cb) => on('app:update-status', cb),
 });

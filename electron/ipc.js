@@ -3,6 +3,8 @@ const { ipcMain, dialog, desktopCapturer, shell, app } = require('electron');
 const fs = require('fs');
 const ffmpeg = require('./ffmpeg');
 const files = require('./files');
+const history = require('./history');
+const recordings = require('./recordings');
 
 module.exports = function registerIpc({ getWindow, settings, allowedSettings, setSelectedSource }) {
   const send = (ch, payload) => getWindow()?.webContents.send(ch, payload);
@@ -31,8 +33,9 @@ module.exports = function registerIpc({ getWindow, settings, allowedSettings, se
       filters: [{ name: 'MP4 video', extensions: ['mp4'] }],
     });
     if (r.canceled || !r.filePath) return null;
-    await ffmpeg.exportMp4(mkvPath, r.filePath, (seconds) => send('media:progress', { job: 'export', seconds }));
-    return r.filePath;
+    let durationSec = 0;
+    await ffmpeg.exportMp4(mkvPath, r.filePath, (seconds) => { durationSec = seconds; send('media:progress', { job: 'export', seconds }); });
+    return recordings.register(r.filePath, durationSec);
   });
   ipcMain.handle('rec:recoverable', () => ffmpeg.listRecoverable());
   ipcMain.handle('rec:discard', (_e, p) => ffmpeg.discardRecording(p));
@@ -56,4 +59,13 @@ module.exports = function registerIpc({ getWindow, settings, allowedSettings, se
     settings.set(key, value.slice(0, 200));
     return settings.store;
   });
+  ipcMain.handle('history:add', (_e, row) => history.addSession(row));
+  ipcMain.handle('history:list', (_e, limit) => history.listSessions(limit));
+  ipcMain.handle('history:summary', (_e, days) => history.summary(days));
+  ipcMain.handle('history:clear', () => history.clear());
+  ipcMain.handle('recordings:list', () => recordings.list());
+  ipcMain.handle('recordings:thumbnail', (_e, id) => recordings.thumbnail(id));
+  ipcMain.handle('recordings:open', (_e, id) => recordings.open(id));
+  ipcMain.handle('recordings:reveal', (_e, id) => recordings.reveal(id));
+  ipcMain.handle('recordings:delete', (_e, id) => recordings.remove(id));
 };
