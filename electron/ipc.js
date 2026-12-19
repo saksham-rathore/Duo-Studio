@@ -3,10 +3,12 @@ const { ipcMain, dialog, desktopCapturer, shell, app } = require('electron');
 const fs = require('fs');
 const ffmpeg = require('./ffmpeg');
 const files = require('./files');
+const crypto = require('crypto');
 const history = require('./history');
 const recordings = require('./recordings');
 
 module.exports = function registerIpc({ getWindow, settings, allowedSettings, setSelectedSource }) {
+  const compressed = new Map();
   const send = (ch, payload) => getWindow()?.webContents.send(ch, payload);
   const assertFile = (p) => {
     if (typeof p !== 'string' || !fs.existsSync(p) || !fs.statSync(p).isFile()) throw new Error('File not found');
@@ -51,6 +53,24 @@ module.exports = function registerIpc({ getWindow, settings, allowedSettings, se
   ipcMain.handle('media:thumbnail', (_e, p) => ffmpeg.thumbnail(assertFile(p)));
   ipcMain.handle('media:compress', (_e, p) =>
     ffmpeg.compress(assertFile(p), (seconds) => send('media:progress', { job: 'compress', seconds })));
+  ipcMain.handle('media:compress-for-send', async (_e, p) => {
+    const file = await ffmpeg.compress(assertFile(p), seconds => send('media:progress', { job: 'compress', seconds }));
+    const id = crypto.randomUUID();
+    compressed.set(id, file);
+    return { id, size: fs.statSync(file).size };
+  });
+  ipcMain.handle('media:read-compressed', (_e, id, offset) => {
+    if (typeof id !== 'string' || !compressed.has(id) || !Number.isSafeInteger(offset) || offset < 0) throw new Error('Invalid compressed file');
+    const file = compressed.get(id), size = fs.statSync(file).size;
+    if (offset >= size) return new Uint8Array(0);
+    const length = Math.min(16384, size - offset), fd = fs.openSync(file, 'r'), buf = Buffer.alloc(length);
+    try { fs.readSync(fd, buf, 0, length, offset); } finally { fs.closeSync(fd); }
+    return new Uint8Array(buf);
+  });
+  ipcMain.handle('media:release-compressed', (_e, id) => {
+    if (typeof id !== 'string' || !compressed.has(id)) throw new Error('Invalid compressed file');
+    fs.unlink(compressed.get(id), () => {}); compressed.delete(id);
+  });
 
   // settings
   ipcMain.handle('settings:get', () => settings.store);

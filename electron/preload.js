@@ -30,6 +30,9 @@ contextBridge.exposeInMainWorld('duo', {
   media: {
     thumbnail: (p) => invoke('media:thumbnail', p),
     compress: (p) => invoke('media:compress', p),
+    compressForSend: (p) => invoke('media:compress-for-send', p),
+    readCompressed: (id, offset) => invoke('media:read-compressed', id, offset),
+    releaseCompressed: (id) => invoke('media:release-compressed', id),
     onProgress: (cb) => on('media:progress', cb),
   },
   settings: { get: () => invoke('settings:get'), set: (k, v) => invoke('settings:set', k, v) },

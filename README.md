@@ -41,3 +41,5 @@ The dark call stage and light landing/dashboard share design tokens in `app/glob
 ## Limits and privacy
 
 One host and one guest per room. Browser file reception is capped at 500 MB, desktop at 2 GB. Recordings save locally after you explicitly start recording. The signaling service exchanges room state and WebRTC connection data. WebRTC may use an optional TURN relay when direct connection fails; encrypted media can pass through that relay. An unsigned Windows installer may show a SmartScreen warning. The ffmpeg-static package includes a GPL build; include the required license notice when distributing.
+
+In the Windows app, videos larger than 50 MB can be compressed before sending. If a recording was interrupted, the studio lobby offers recovery or discard on the next launch.

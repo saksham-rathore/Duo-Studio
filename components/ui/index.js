@@ -1,8 +1,9 @@
 'use client';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Plus, X } from 'lucide-react';
+import { BRAND } from '@/lib/brand';
 
-export function Logo({ compact = false }) { return <span className="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#111"/><circle cx="15" cy="20" r="8" fill="#f6c343"/><circle cx="26" cy="20" r="8" fill="white"/></svg>{!compact && <b>Duo Studio</b>}</span>; }
+export function Logo({ compact = false }) { return <span className="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#111"/><circle cx="15" cy="20" r="8" fill="#f6c343"/><circle cx="26" cy="20" r="8" fill="white"/></svg>{!compact && <b>{BRAND}</b>}</span>; }
 export function Button({ children, variant = 'black', icon: Icon, className = '', ...props }) { const Tag = props.href ? 'a' : 'button'; return <Tag className={`button button-${variant} ${className}`} {...props}>{Icon && <Icon size={17} aria-hidden="true"/>}{children}</Tag>; }
 export function Chip({ children, className = '' }) { return <span className={`chip ${className}`}>{children}</span>; }
 export function Card({ children, className = '' }) { return <div className={`card ${className}`}>{children}</div>; }
