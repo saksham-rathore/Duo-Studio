@@ -1,123 +1,43 @@
-# Duo Studio backend (free to host)
+﻿# Duo Studio
 
-Backend for a 2-person P2P app: video call, chat, file sharing, screen sharing, recording.
-Video, audio, chat and files go **directly between the two users** (WebRTC). The backend only does:
+A two-person WebRTC studio with a Next.js web app and an Electron Windows wrapper. The signaling API introduces peers; media, chat, and files use WebRTC. No accounts or billing are built into the product.
 
-1. **Signaling** (the "receptionist"): rooms, host approval, and passing WebRTC offer/answer/ICE messages.
-2. **ICE config**: STUN servers, plus optional TURN credentials, kept server-side.
-3. **Electron main process**: ffmpeg (recording, MP4 export, thumbnails, compression), saving received files, screen picker, auto-update.
+## Run locally
 
-```
-app/api/...            Next.js API routes (deploy free on Vercel)
-lib/store.js           Upstash Redis (free) or in-memory fallback for local dev
-lib/http.js            CORS, JSON, errors, rate limiting
-lib/rooms.js           room lifecycle + signaling mailboxes
-lib/client/duoClient.js  frontend helper (API calls + WebRTC connection class)
-electron/              main process: ffmpeg, files, IPC, updater, static server
-scripts/build-static.mjs  builds the UI for Electron
-```
-
-## 1. Add to your project
-
-Copy these into your Next.js project root (merge `package.json` dependencies and `build` section; keep your own `app/layout`, `app/page`):
-
-`app/api`, `lib`, `electron`, `scripts`, `jsconfig.json` (or keep your own `@/*` alias), `next.config.mjs`, `.env.example`.
-
-Using TypeScript or a `src/` folder? Put `lib` and `app/api` inside `src/` and the `@/` alias still works.
-
-```
+```powershell
 npm install
+Copy-Item .env.example .env.local
+npm run dev
 ```
 
-## 2. Free services you need
+Open `http://localhost:3000/`. The local API uses in-memory room storage when Redis is not configured. Use two browser windows, create a room, share its code, approve the guest, and connect. Run `npm test` and `npm run build` before deployment.
 
-| What | Where | Needed? |
-|---|---|---|
-| Hosting for the API | **Vercel** (Hobby plan, connect your GitHub repo) | Yes |
-| Room storage | **Upstash Redis** free database, copy the REST URL and token | Yes (production) |
-| TURN relay for strict networks | **Metered** free tier, copy app name and API key | Optional |
-| Windows installer hosting and updates | **GitHub Releases** | Yes for the .exe |
+## Deploy the web app
 
-Free-tier limits change, so check each provider's current limits. Vercel Hobby is for non-commercial use.
+Deploy this repository to Vercel. Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` from a free Upstash database so rooms work across serverless instances. See `.env.example`. `METERED_APP_NAME` and `METERED_API_KEY` are optional TURN credentials; a relay can help restrictive networks. Third-party free-tier limits may apply.
 
-## 3. Deploy the API on Vercel
+The API contract from the backend zip is unchanged. The client helper now keeps signaling polling available after connection and adds ICE restart. This only uses the existing offer, answer, and ICE messages.
 
-1. Push the project to GitHub.
-2. Vercel: **Add New Project**, import the repo.
-3. Environment variables (from `.env.example`):
-   - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`
-   - `METERED_APP_NAME`, `METERED_API_KEY` (optional)
-   - `ELECTRON_SKIP_BINARY_DOWNLOAD=1` (stops Vercel downloading the 100 MB Electron binary)
-4. Deploy, then open `https://YOUR-APP.vercel.app/api/health`. It should say `"storage":"redis"`. If it says `memory (dev only)`, your Upstash variables are missing.
+## Build the Windows app
 
-## 4. Run locally
-
-```
-cp .env.example .env.local     # leave Upstash empty to use memory mode
-npm run dev                    # web app + API on http://localhost:3000
-npm run electron:dev           # same, inside the Electron window
+```powershell
+$env:NEXT_PUBLIC_API_BASE='https://YOUR-APP.vercel.app'
+npm run build:static
+npm run dist
 ```
 
-## 5. Build the Windows app
+`build:static` temporarily moves `app/api` out of the static export, then restores it in a `finally` block. Fixed routes are `/`, `/studio/`, `/dashboard/`, `/dashboard/usage/`, `/dashboard/recordings/`, and `/dashboard/settings/`. Room codes use `/studio/#code`. Electron opens the dashboard. Update `package.json` build metadata before publishing an installer or auto-updates.
 
-```
-NEXT_PUBLIC_API_BASE=https://YOUR-APP.vercel.app npm run dist
-```
+## Architecture
 
-On Windows PowerShell:
+- `app/api`, `lib/rooms.js`, `lib/store.js`: signaling and free Redis or local-memory room storage.
+- `lib/client/duoClient.js`: API calls and WebRTC connection.
+- `components/studio`, `lib/protocol.js`: lobby, call controls, data-channel messages, files, screen share, recording.
+- `electron`: isolated preload bridge, ffmpeg tasks, Downloads file writing, local history and recording index. Recording IPC resolves tracked IDs in the main process.
+- `lib/historyStore.js`: Electron history bridge or browser IndexedDB fallback. Browser recordings download as WebM; Windows exports MP4.
 
-```
-$env:NEXT_PUBLIC_API_BASE="https://YOUR-APP.vercel.app"; npm run dist
-```
+The dark call stage and light landing/dashboard share design tokens in `app/globals.css`: white background `#fff`, gray surface `#f3f3f3`, ink `#111`, line `#e7e7e7`, yellow accent `#f6c343`, 28px cards, 18px inner tiles, and pill controls. Geist and Geist Mono are bundled by `next/font/google`.
 
-This exports the UI as static files, then builds `dist/Duo Studio Setup.exe`. For auto-update, set `owner` and `repo` in the `build.publish` section of `package.json` and publish the installer as a GitHub Release.
+## Limits and privacy
 
-## API reference
-
-All requests are JSON. Secret tokens go in the `X-Room-Token` header.
-
-| Method and path | Who | Purpose |
-|---|---|---|
-| `POST /api/rooms` | host | Create a room. Returns `code`, `hostToken` |
-| `POST /api/rooms/:code/join` | guest | Ask to join. Body `{name}`. Returns `guestToken` |
-| `GET /api/rooms/:code/state?role=` | both | `waiting`, `pending`, `active`, `rejected` (host also gets `guestName`) |
-| `POST /api/rooms/:code/decision` | host | Body `{accept: true or false}` |
-| `POST /api/rooms/:code/signal` | both | Body `{role, type: offer/answer/ice/bye, payload}` |
-| `GET /api/rooms/:code/signal?role=&since=` | both | Returns `{messages, cursor}`, pass `cursor` back as `since` |
-| `POST /api/rooms/:code/leave` | both | Host leaving deletes the room, guest leaving reopens it |
-| `GET /api/ice` | both | STUN and optional TURN servers |
-| `GET /api/health` | anyone | Storage mode check |
-
-## Using it from your UI
-
-```js
-import { api, waitForGuest, waitForDecision, DuoConnection } from '@/lib/client/duoClient';
-
-// HOST
-const { code, hostToken } = await api.createRoom();      // show `code` to your friend
-const guestName = await waitForGuest(code, hostToken);   // ask "Let Sam in?"
-await api.decide(code, hostToken, true);
-const conn = new DuoConnection({ role: 'host', code, token: hostToken, stream: localStream,
-  onRemoteStream: s => (remoteVideo.srcObject = s),
-  onChannel: ch => (ch.onmessage = e => console.log(e.data)) });
-await conn.start();
-
-// GUEST
-const { guestToken } = await api.join(code, 'Sam');
-if ((await waitForDecision(code, guestToken)) === 'active') {
-  const conn = new DuoConnection({ role: 'guest', code, token: guestToken, stream: localStream, onRemoteStream: ... });
-  await conn.start();
-}
-```
-
-Electron features are available on `window.duo` when `window.duo?.isElectron` is true:
-`duo.rec.start / chunk / stop / exportMp4`, `duo.files.openWrite / write / close`, `duo.media.thumbnail / compress`, `duo.screens.list / select`.
-
-## Good to know
-
-- **Polling, not WebSockets:** Vercel's free serverless functions cannot hold sockets open, so the client polls every second until connected, then stops. This keeps Redis usage low.
-- **Memory mode** only works on a single local server. On Vercel always use Upstash.
-- **ffmpeg never runs on Vercel.** It runs on each user's PC inside Electron.
-- **Security:** random room codes, secret tokens, host approval, one guest per room, rate limits, size limits. Rooms expire after 2 hours (`ROOM_TTL_SECONDS`).
-- **Windows SmartScreen** will warn about an unsigned installer: More info, then Run anyway.
-- ffmpeg-static ships a GPL build. If you distribute the app, include its license notice.
+One host and one guest per room. Browser file reception is capped at 500 MB, desktop at 2 GB. Recordings save locally after you explicitly start recording. The signaling service exchanges room state and WebRTC connection data. WebRTC may use an optional TURN relay when direct connection fails; encrypted media can pass through that relay. An unsigned Windows installer may show a SmartScreen warning. The ffmpeg-static package includes a GPL build; include the required license notice when distributing.

@@ -32,7 +32,7 @@ async function createWindow() {
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(baseUrl)) e.preventDefault(); });
   win.on('closed', () => { win = null; });
-  win.loadURL(baseUrl);
+  win.loadURL(baseUrl + '/dashboard/');
 }
 
 app.whenReady().then(async () => {
