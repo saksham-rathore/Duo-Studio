@@ -367,9 +367,10 @@ export function Recordings() {
             Browser recordings download directly as WebM files. Your MP4 library
             is available in the Windows app.
           </p>
-          <Button href={DOWNLOAD_URL} icon={Download}>
+          <Button href={DOWNLOAD_URL !== "#download" ? DOWNLOAD_URL : undefined} disabled={DOWNLOAD_URL === "#download"} icon={Download}>
             Download for Windows
           </Button>
+          {DOWNLOAD_URL === "#download" && <p>Windows installer not published yet.</p>}
         </div>
       ) : rows.length ? (
         <div className="recording-grid">

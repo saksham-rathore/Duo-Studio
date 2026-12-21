@@ -2,13 +2,12 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { motion, useReducedMotion, AnimatePresence } from "motion/react";
 import {
-  ArrowUpRight,
   Video,
   Menu,
   X,
   Download,
-  ArrowRight,
   ChevronDown,
+  Github,
   Star,
 } from "lucide-react";
 import {
@@ -24,9 +23,7 @@ import FeatureWorkflow from "@/components/landing/FeatureWorkflow";
 
 const GITHUB_URL = "https://github.com/saksham-rathore/Duo-Studio";
 const HAS_INSTALLER_URL = DOWNLOAD_URL !== "#download";
-const WINDOWS_DOWNLOAD_URL = HAS_INSTALLER_URL
-  ? DOWNLOAD_URL
-  : `${GITHUB_URL}/releases`;
+const WINDOWS_DOWNLOAD_URL = HAS_INSTALLER_URL ? "/api/download/windows" : undefined;
 
 function DownloadMenu({ variant = "black" }) {
   const [open, setOpen] = useState(false);
@@ -34,6 +31,7 @@ function DownloadMenu({ variant = "black" }) {
   const id = useId();
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
+  const DownloadOption = HAS_INSTALLER_URL ? "a" : "button";
 
   useEffect(() => {
     if (!open) return;
@@ -82,12 +80,12 @@ function DownloadMenu({ variant = "black" }) {
             exit={reduce ? {} : { opacity: 0, y: -8, scale: 0.98 }}
             transition={{ duration: reduce ? 0 : 0.2 }}
           >
-            <a
+            <DownloadOption
               href={WINDOWS_DOWNLOAD_URL}
+              type={HAS_INSTALLER_URL ? undefined : "button"}
+              disabled={!HAS_INSTALLER_URL}
               className="download-option"
               onClick={() => setOpen(false)}
-              target={HAS_INSTALLER_URL ? undefined : "_blank"}
-              rel={HAS_INSTALLER_URL ? undefined : "noopener noreferrer"}
             >
               <span className="download-platform-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="currentColor">
@@ -99,18 +97,14 @@ function DownloadMenu({ variant = "black" }) {
               </span>
               <span className="download-option-copy">
                 <strong>
-                  {HAS_INSTALLER_URL ? "Download for Windows" : "View Windows releases"}
+                  Download for Windows
                 </strong>
                 <small>
-                  {HAS_INSTALLER_URL ? "Windows 10 or later" : "No installer published yet"}
+                  {HAS_INSTALLER_URL ? "Windows 10 or later" : "Installer not published yet"}
                 </small>
               </span>
-              {HAS_INSTALLER_URL ? (
-                <Download size={17} aria-hidden="true" />
-              ) : (
-                <ArrowUpRight size={17} aria-hidden="true" />
-              )}
-            </a>
+              <Download size={17} aria-hidden="true" />
+            </DownloadOption>
           </motion.div>
         )}
       </AnimatePresence>
@@ -250,42 +244,35 @@ function Footer() {
   return (
     <footer className="footer" id="download">
       <div className="container">
-        <div className="final-cta">
-          <span className="eyebrow">READY WHEN YOU ARE</span>
-          <h2>
-            Make room for
-            <br />
-            <span className="tone">one more.</span>
-          </h2>
-          <Button href="/studio/" icon={ArrowRight}>
-            Open in browser
-          </Button>
-        </div>
         <div className="footer-grid">
-          <div>
+          <div className="footer-brand">
             <Logo />
-            <p>One room. Two people. Everything you need.</p>
-          </div>
-          <div>
-            <span className="mono">PRODUCT</span>
-            <a href="/studio/">Open in browser</a>
-            <a
+            <p>One room. Two people. Call, share, and record together.</p>
+            <Button
               href={WINDOWS_DOWNLOAD_URL}
-              target={HAS_INSTALLER_URL ? undefined : "_blank"}
-              rel={HAS_INSTALLER_URL ? undefined : "noopener noreferrer"}
+              disabled={!HAS_INSTALLER_URL}
+              icon={Download}
+              className="footer-download"
             >
-              {HAS_INSTALLER_URL ? "Download for Windows" : "Windows releases"}
-            </a>
-            <a href="/dashboard/">Dashboard</a>
+              Download for Windows
+            </Button>
+            <span className="footer-version">VERSION 1.0.0 · WINDOWS 10+</span>
+            {!HAS_INSTALLER_URL && <span className="footer-availability">Installer not published yet</span>}
           </div>
           <div>
-            <span className="mono">RESOURCES</span>
+            <strong>Product</strong>
+            <a href="/studio/">Open in browser</a>
+            <a href="/dashboard/">Dashboard</a>
             <a href="#features">Features</a>
+          </div>
+          <div>
+            <strong>Resources</strong>
             <a href="#faq">FAQ</a>
             <a href="#privacy">Privacy</a>
+            <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">Source code</a>
           </div>
           <div>
-            <span className="mono">PROJECT</span>
+            <strong>Project</strong>
             <a
               href={GITHUB_URL}
               target="_blank"
@@ -293,8 +280,14 @@ function Footer() {
             >
               GitHub ↗
             </a>
-            <span className="mono">VERSION 1.0.0</span>
+            <a href="/studio/">Start a room</a>
           </div>
+        </div>
+        <div className="footer-bottom">
+          <span>© 2026 {BRAND}. All rights reserved.</span>
+          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" aria-label="Duo Studio on GitHub">
+            <Github size={18} aria-hidden="true" />
+          </a>
         </div>
         <div className="footer-word" aria-hidden="true">
           {BRAND}

@@ -28,6 +28,8 @@ npm run dist
 
 `build:static` temporarily moves `app/api` out of the static export, then restores it in a `finally` block. Fixed routes are `/`, `/studio/`, `/dashboard/`, `/dashboard/usage/`, `/dashboard/recordings/`, and `/dashboard/settings/`. Room codes use `/studio/#code`. Electron opens the dashboard. Update `package.json` build metadata before publishing an installer or auto-updates.
 
+Upload the generated `.exe` from `dist/` to a public file host. Set `NEXT_PUBLIC_DOWNLOAD_URL` to that direct `.exe` URL before deploying the site. The Download buttons then use `/api/download/windows`, which redirects to the installer file. A GitHub release listing is not an installer URL; without a published installer, the buttons stay disabled.
+
 ## Architecture
 
 - `app/api`, `lib/rooms.js`, `lib/store.js`: signaling and free Redis or local-memory room storage.
@@ -36,7 +38,7 @@ npm run dist
 - `electron`: isolated preload bridge, ffmpeg tasks, Downloads file writing, local history and recording index. Recording IPC resolves tracked IDs in the main process.
 - `lib/historyStore.js`: Electron history bridge or browser IndexedDB fallback. Browser recordings download as WebM; Windows exports MP4.
 
-The dark call stage and light landing/dashboard share design tokens in `app/globals.css`: white background `#fff`, gray surface `#f3f3f3`, ink `#111`, line `#e7e7e7`, yellow accent `#f6c343`, 28px cards, 18px inner tiles, and pill controls. Geist and Geist Mono are bundled by `next/font/google`.
+The dark call stage and light landing/dashboard share design tokens in `app/globals.css`: white background `#fff`, gray surface `#f3f3f3`, ink `#111`, line `#e7e7e7`, yellow accent `#f5c542`, 28px cards, 18px inner tiles, and pill controls. Geist and Geist Mono are bundled by `next/font/google`.
 
 ## Limits and privacy
 

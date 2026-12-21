@@ -9,7 +9,7 @@ export function Logo({ compact = false }) {
     <span className="logo">
       <svg viewBox="0 0 40 40" aria-hidden="true">
         <rect width="40" height="40" rx="13" fill="#111" />
-        <circle cx="15" cy="20" r="8" fill="#f6c343" />
+        <circle cx="15" cy="20" r="8" fill="#f5c542" />
         <circle cx="26" cy="20" r="8" fill="white" />
       </svg>
       {!compact && <b>{BRAND}</b>}
