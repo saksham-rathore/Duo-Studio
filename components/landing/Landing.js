@@ -13,7 +13,6 @@ import {
 import {
   Button,
   Logo,
-  SectionHeading,
   Accordion,
   IconChip,
 } from "@/components/ui";
@@ -230,13 +229,14 @@ const faqs = [
 ];
 function Faq() {
   return (
-    <section className="section container faq-section" id="faq">
-      <SectionHeading
-        eyebrow="GOOD TO KNOW"
-        first="A few answers."
-        second="Before you begin."
-      />
+    <section className="section container faq-section" id="faq" aria-labelledby="faq-heading">
+      <div className="faq-intro">
+        <span className="eyebrow">GOOD TO KNOW</span>
+        <h2 id="faq-heading">Frequently Asked</h2>
+        <p>Everything you need to know before starting a room together.</p>
+      </div>
       <Accordion items={faqs} />
+      <p className="faq-contact">Still curious? <a href={`${GITHUB_URL}/issues`} target="_blank" rel="noopener noreferrer">Ask on GitHub</a></p>
     </section>
   );
 }

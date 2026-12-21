@@ -33,7 +33,7 @@ export default function FeatureWorkflow() {
           <div className="fw-room-flow" aria-label="Room ready, code shared, guest approved">
             <div className="fw-code-card"><span>YOUR ROOM CODE</span><strong>K7M2XP</strong><span className="fw-copy-code"><Copy size={13} /> Copy code</span></div>
             <span className="fw-flow-line" aria-hidden="true" />
-            <div className="fw-guest-card"><span className="fw-guest-avatar">J</span><span><strong>Jamie wants to join</strong><small>Waiting for your approval</small></span><span className="fw-accept"><Check size={13} /> Accept</span></div>
+            <div className="fw-guest-card"><span className="fw-guest-avatar"><img src="/landing/jamie.svg" alt="" /></span><span><strong>Jamie wants to join</strong><small>Waiting for your approval</small></span><span className="fw-accept"><Check size={13} /> Accept</span></div>
           </div>
           <div className="fw-room-footer"><strong>2</strong><span>people in one room<br /><small>No account needed.</small></span></div>
         </article>
@@ -45,7 +45,7 @@ export default function FeatureWorkflow() {
 
         <article className="fw-card fw-guest">
           <span className="fw-card-icon"><Video size={18} /></span>
-          <div className="fw-guest-visual" aria-hidden="true"><span>A</span><span>J</span></div>
+          <div className="fw-guest-visual" aria-hidden="true"><span><img src="/landing/alex.svg" alt="" /></span><span><img src="/landing/jamie.svg" alt="" /></span></div>
           <div className="fw-copy"><h3>One guest. One good call.</h3><p>Just you and one other person.</p></div>
         </article>
 

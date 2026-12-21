@@ -150,7 +150,7 @@ export function Accordion({ items }) {
   );
 }
 function FaqRow({ item, i }) {
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = React.useState(i === 0);
   const id = `faq-${i}`;
   return (
     <div className={`faq-row ${open ? "open" : ""}`}>
@@ -160,7 +160,6 @@ function FaqRow({ item, i }) {
         aria-controls={id}
         onClick={() => setOpen(!open)}
       >
-        <span className="mono">{String(i + 1).padStart(2, "0")}</span>
         <strong>{item[0]}</strong>
         <span className="faq-plus">
           {open ? <X size={18} /> : <Plus size={18} />}
