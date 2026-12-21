@@ -17,6 +17,7 @@ import {
   IconChip,
 } from "@/components/ui";
 import { BRAND, DOWNLOAD_URL } from "@/lib/brand";
+import { motionValues } from "@/components/ui/motion";
 import WorkflowShowcase from "@/components/landing/WorkflowShowcase";
 import FeatureWorkflow from "@/components/landing/FeatureWorkflow";
 
@@ -77,7 +78,7 @@ function DownloadMenu({ variant = "black" }) {
             initial={reduce ? false : { opacity: 0, y: -8, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduce ? {} : { opacity: 0, y: -8, scale: 0.98 }}
-            transition={{ duration: reduce ? 0 : 0.2 }}
+            transition={{ duration: reduce ? 0 : motionValues.fast, ease: motionValues.smoothOut }}
           >
             <DownloadOption
               href={WINDOWS_DOWNLOAD_URL}
@@ -121,20 +122,22 @@ function Navbar() {
   const [open, setOpen] = useState(false);
   return (
     <nav className="landing-nav container" aria-label="Main navigation">
-      <a href="/" aria-label={`${BRAND} home`}>
-        <Logo />
-      </a>
-      <div className={`nav-links ${open ? "open" : ""}`}>
-        {[
-          ["Features", "#features"],
-          ["How it works", "#how"],
-          ["FAQ", "#faq"],
-          ["Privacy", "#privacy"],
-        ].map(([t, h]) => (
-          <a key={t} href={h} onClick={() => setOpen(false)}>
-            {t}
-          </a>
-        ))}
+      <div className="nav-leading">
+        <a href="/" aria-label={`${BRAND} home`}>
+          <Logo />
+        </a>
+        <div className={`nav-links ${open ? "open" : ""}`}>
+          {[
+            ["Features", "#features"],
+            ["How it works", "#how"],
+            ["FAQ", "#faq"],
+            ["Privacy", "#privacy"],
+          ].map(([t, h]) => (
+            <a key={t} href={h} onClick={() => setOpen(false)}>
+              {t}
+            </a>
+          ))}
+        </div>
       </div>
       <div className="nav-actions">
         <a
@@ -143,7 +146,7 @@ function Navbar() {
           target="_blank"
           rel="noopener noreferrer"
         >
-          <Star size={15} aria-hidden="true" /> Star on GitHub
+          <Github size={15} aria-hidden="true" /> GitHub
         </a>
         <DownloadMenu />
       </div>
@@ -182,7 +185,6 @@ function Hero() {
           <Button
             href={GITHUB_URL}
             variant="gray"
-            icon={Star}
             target="_blank"
             rel="noopener noreferrer"
           >

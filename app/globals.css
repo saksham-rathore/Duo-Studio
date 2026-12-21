@@ -105,7 +105,7 @@ button {
 a {
   color: inherit;
   text-decoration: none;
-  font-weight: 600;
+  font-weight: 500;
 }
 p { font-weight: 500; }
 h1, h2, h3, h4, h5, h6, strong, b { font-weight: 600; }
@@ -192,7 +192,7 @@ h2 span.tone,
     transform 0.25s var(--ease),
     background 0.25s var(--ease);
 }
-a.button { font-weight: 400; }
+a.button { font-weight: 500; }
 .button:hover {
   transform: scale(1.02);
 }
@@ -400,28 +400,25 @@ a:focus:not(:focus-visible) {
   z-index: 30;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 24px;
-  min-height: 66px;
-  padding: 8px 12px 8px 19px;
-  background: #f4f4f4ee;
+  min-height: 60px;
+  padding: 7px 8px 7px 20px;
+  background: #f3f3f3f2;
   backdrop-filter: blur(14px);
   border-radius: 999px;
   margin-top: 12px;
 }
+.nav-leading { display: flex; align-items: center; gap: 32px; min-width: 0; }
 .nav-links,
 .nav-actions {
   display: flex;
   align-items: center;
   gap: 28px;
-  font-size: 15px;
-}
-.nav-links a:hover,
-.nav-actions > a:hover {
-  text-decoration: underline;
+  font-size: 14px;
 }
 .nav-actions {
-  gap: 18px;
+  gap: 24px;
+  margin-left: auto;
 }
 .github-star-link {
   display: inline-flex;
@@ -436,8 +433,9 @@ a:focus:not(:focus-visible) {
 .download-toggle {
   gap: 9px;
 }
+.landing-nav .download-toggle { min-height: 46px; padding-inline: 19px; font-size: 14px; }
 .download-chevron {
-  transition: transform 0.2s var(--ease);
+  transition: transform var(--duration-fast) var(--ease-smooth-out);
 }
 .download-chevron.open {
   transform: rotate(180deg);
@@ -1038,11 +1036,11 @@ a:focus:not(:focus-visible) {
 }
 .footer-word {
   margin-top: 50px;
-  font-size: clamp(100px, 18vw, 280px);
-  font-weight: 600;
-  letter-spacing: -0.09em;
-  line-height: 0.82;
-  background: linear-gradient(to bottom, #e8e8e8 0%, #f3f3f3 55%, #fff 100%);
+  font-size: clamp(68px, 15.5vw, 230px);
+  font-weight: 500;
+  letter-spacing: -0.100em;
+  line-height: 0.99;
+  background: linear-gradient(to bottom, #e8e8e8 0%, #f3f3f3 15%, #fff 100%);
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
@@ -1050,10 +1048,11 @@ a:focus:not(:focus-visible) {
   text-align: center;
 }
 @media (max-width: 850px) {
+  .nav-leading { gap: 0; }
   .nav-links {
     display: none;
     position: absolute;
-    top: 72px;
+    top: calc(100% + 8px);
     left: 0;
     right: 0;
     background: var(--surface);
@@ -1181,7 +1180,7 @@ a:focus:not(:focus-visible) {
     grid-template-columns: 1fr 1fr;
   }
   .footer-word {
-    font-size: 22vw;
+    font-size: clamp(52px, 15.5vw, 130px);
   }
 }
 .studio-shell {
@@ -2373,7 +2372,7 @@ button:not(.t-press):active {
 .fw-copy { position: relative; z-index: 1; }
 .fw-copy h3 { margin: 0; font-size: 22px; line-height: 1.15; letter-spacing: -0.035em; font-weight: 600; }
 .fw-copy p { max-width: 285px; margin: 7px 0 0; color: var(--muted); font-size: 15px; line-height: 1.45; font-weight: 500; }
-.fw-card-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 15px; background: white; color: var(--ink); }
+.fw-card-icon { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 15px; background: white; color: var(--ink); }
 .fw-room { grid-column: span 2; grid-row: span 2; }
 .fw-room-flow { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; min-height: 0; margin: 10px 0; }
 .fw-code-card { display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(100%, 220px); padding: 15px 16px; border: 1px solid #e6e6e6; border-radius: 14px; background: white; box-shadow: 0 8px 25px #21212109; }
@@ -2473,7 +2472,8 @@ button:not(.t-press):active {
 .fw-room, .fw-video, .fw-chat, .fw-status, .fw-record, .fw-layout, .fw-audio { background: #f4f4f4; }
 .fw-copy h3 { font-size: 23px; line-height: 1.13; }
 .fw-copy p { max-width: 385px; margin-top: 9px; color: var(--fw-muted); font-size: 15px; line-height: 1.5; }
-.fw-card-icon { width: 43px; height: 43px; border-radius: 15px; background: white; color: var(--fw-text); }
+.fw-card-icon { width: 56px; height: 56px; border-radius: 17px; background: white; color: var(--fw-text); }
+.fw-card-icon svg { width: 24px; height: 24px; }
 .fw-code-card { width: min(100%, 280px); padding: 18px; border-color: var(--fw-line); background: var(--fw-panel); color: var(--fw-text); box-shadow: 0 17px 30px #0001; }
 .fw-code-card > span:first-child { color: var(--fw-muted); }
 .fw-code-card strong { font-size: 32px; }
