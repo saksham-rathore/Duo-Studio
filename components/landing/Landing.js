@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   motion,
   useInView,
@@ -24,6 +24,8 @@ import {
   Image,
   CircleHelp,
   ArrowRight,
+  ChevronDown,
+  Star,
 } from "lucide-react";
 import {
   Button,
@@ -34,6 +36,102 @@ import {
   IconChip,
 } from "@/components/ui";
 import { BRAND, DOWNLOAD_URL } from "@/lib/brand";
+
+const GITHUB_URL = "https://github.com/saksham-rathore/Duo-Studio";
+const HAS_INSTALLER_URL = DOWNLOAD_URL !== "#download";
+const WINDOWS_DOWNLOAD_URL = HAS_INSTALLER_URL
+  ? DOWNLOAD_URL
+  : `${GITHUB_URL}/releases`;
+
+function DownloadMenu({ variant = "black" }) {
+  const [open, setOpen] = useState(false);
+  const reduce = useReducedMotion();
+  const id = useId();
+  const rootRef = useRef(null);
+  const triggerRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOutside = (event) => {
+      if (!rootRef.current?.contains(event.target)) setOpen(false);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
+
+  return (
+    <div className="download-menu" ref={rootRef}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className={`button button-${variant} download-toggle`}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <Download size={17} aria-hidden="true" />
+        Download
+        <ChevronDown
+          size={15}
+          className={`download-chevron ${open ? "open" : ""}`}
+          aria-hidden="true"
+        />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            id={id}
+            className="download-popover"
+            initial={reduce ? false : { opacity: 0, y: -8, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduce ? {} : { opacity: 0, y: -8, scale: 0.98 }}
+            transition={{ duration: reduce ? 0 : 0.2 }}
+          >
+            <a
+              href={WINDOWS_DOWNLOAD_URL}
+              className="download-option"
+              onClick={() => setOpen(false)}
+              target={HAS_INSTALLER_URL ? undefined : "_blank"}
+              rel={HAS_INSTALLER_URL ? undefined : "noopener noreferrer"}
+            >
+              <span className="download-platform-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="2" y="2" width="9" height="9" />
+                  <rect x="13" y="2" width="9" height="9" />
+                  <rect x="2" y="13" width="9" height="9" />
+                  <rect x="13" y="13" width="9" height="9" />
+                </svg>
+              </span>
+              <span className="download-option-copy">
+                <strong>
+                  {HAS_INSTALLER_URL ? "Download for Windows" : "View Windows releases"}
+                </strong>
+                <small>
+                  {HAS_INSTALLER_URL ? "Windows 10 or later" : "No installer published yet"}
+                </small>
+              </span>
+              {HAS_INSTALLER_URL ? (
+                <Download size={17} aria-hidden="true" />
+              ) : (
+                <ArrowUpRight size={17} aria-hidden="true" />
+              )}
+            </a>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
 
 function useLoop(count, ms) {
   const ref = useRef(null),
@@ -105,10 +203,15 @@ function Navbar() {
         ))}
       </div>
       <div className="nav-actions">
-        <a href="/studio/">Open in browser</a>
-        <Button href={DOWNLOAD_URL} icon={Download}>
-          Download for Windows
-        </Button>
+        <a
+          href={GITHUB_URL}
+          className="github-star-link"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Star size={15} aria-hidden="true" /> Star on GitHub
+        </a>
+        <DownloadMenu />
       </div>
       <button
         className="nav-menu"
@@ -138,7 +241,7 @@ function AppMockup() {
           <i />
           <i />
         </div>
-        <span className="mono">{BRAND.toUpperCase()} / ROOM K7M2XP</span>
+        <span className="mono">{BRAND.toUpperCase()} · ROOM K7M2XP</span>
         <Badge tone={status === "Live" ? "live" : "ok"}>{status}</Badge>
       </div>
       <div className="mock-stage">
@@ -148,7 +251,7 @@ function AppMockup() {
           transition={{ duration: 0.65 }}
         >
           <Avatar />
-          <span className="mock-name">You · Alex</span>
+          <span className="mock-name">You (Alex)</span>
         </motion.div>
         <motion.div
           layout={!reduce}
@@ -208,7 +311,7 @@ function Hero() {
   return (
     <section className="hero container">
       <motion.div {...reveal}>
-        <span className="eyebrow">ONE ROOM. TWO PEOPLE. EVERY TOOL.</span>
+        <span className="eyebrow">ONE ROOM · TWO PEOPLE · EVERY TOOL</span>
         <h1>
           Call, share{" "}
           <IconChip>
@@ -216,18 +319,22 @@ function Hero() {
           </IconChip>{" "}
           and record.
           <br />
-          <span>Just the two of you.</span>
+          <span className="hero-heading-secondary">Just the two of you.</span>
         </h1>
         <p>
           Drop into a room together. Talk face to face, share your screen and
           files, and keep the moments that matter.
         </p>
         <div className="hero-actions">
-          <Button href="/studio/" icon={ArrowUpRight}>
-            Open in browser
-          </Button>
-          <Button href={DOWNLOAD_URL} variant="gray" icon={Download}>
-            Download for Windows
+          <DownloadMenu />
+          <Button
+            href={GITHUB_URL}
+            variant="gray"
+            icon={Star}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Star on GitHub
           </Button>
         </div>
         <span className="mono hero-caption">
@@ -244,10 +351,10 @@ function P2PDiagram() {
   return (
     <section className="section container" id="privacy" ref={ref}>
       <SectionHeading
-        eyebrow="01 / HOW WE CONNECT"
-        first="Direct, not through"
-        second="a server."
-        sub="A small introducer helps your devices find each other. Your call, chat and files then travel over a direct WebRTC connection when the network allows it."
+        eyebrow="01 · HOW WE CONNECT"
+        first="Direct when"
+        second="possible."
+        sub="A small introducer helps your devices find each other. Your call, chat, and files then travel over a direct WebRTC connection when the network allows it."
       />
       <div className="diagram-card">
         <div className="diagram-visual">
@@ -279,7 +386,7 @@ function P2PDiagram() {
               fill={phase === 2 ? "#e8e8e8" : "#f6c343"}
             />
             <text x="350" y="61" textAnchor="middle" fontSize="12">
-              intro
+              INTRO
             </text>
             <rect x="67" y="167" width="116" height="75" rx="18" fill="#111" />
             <rect x="517" y="167" width="116" height="75" rx="18" fill="#111" />
@@ -345,7 +452,7 @@ function P2PDiagram() {
         <div className="diagram-steps">
           {[
             "Share a six-character room code",
-            "The introducer exchanges a hello",
+            "The introducer exchanges connection details",
             "Your devices connect directly",
           ].map((t, i) => (
             <div key={t} className={phase === i ? "active" : ""}>
@@ -366,15 +473,15 @@ function ShareRecordPanels() {
   return (
     <section className="section container" ref={ref} data-visible={visible}>
       <SectionHeading
-        eyebrow="02 / ALL IN ONE ROOM"
+        eyebrow="02 · ALL IN ONE ROOM"
         first="Share anything."
         second="Record the moment."
-        sub="Send pictures and videos in chat. Save a call in your browser as WebM, or export MP4 in the Windows app."
+        sub="Send pictures and videos in chat. Save a call as WebM in your browser or export it as MP4 in the Windows app."
       />
       <div className="share-grid">
         <div className="share-panel">
           <div className="panel-label">
-            <MessageCircle size={17} /> CHAT & FILES
+            <MessageCircle size={17} /> CHAT AND FILES
           </div>
           <div className="chat-demo">
             <div className="bubble other">Can you send that clip?</div>
@@ -422,7 +529,7 @@ function ShareRecordPanels() {
             <div className="progress">
               <motion.i animate={{ width: step > 2 ? "100%" : "45%" }} />
             </div>
-            <small>Windows app · Browser saves WebM</small>
+            <small>Windows app: MP4 · Browser: WebM</small>
           </div>
         </div>
       </div>
@@ -433,7 +540,7 @@ const features = [
   [Video, "HD video call", "Face-to-face at up to 720p."],
   [MonitorUp, "Screen sharing", "Show exactly what you see."],
   [MessageCircle, "Chat and files", "Keep the conversation moving."],
-  [CircleDot, "Record your call", "WebM in browser, MP4 on Windows."],
+  [CircleDot, "Record your call", "WebM in your browser; MP4 in the Windows app."],
   [LockKeyhole, "Private by design", "Peer-to-peer media and data."],
   [ShieldCheck, "No account needed", "A room code is all you need."],
   [Copy, "One guest per room", "Just you and one other person."],
@@ -445,14 +552,14 @@ const features = [
   [
     Download,
     "Browser or Windows",
-    "Join from the web, or use the desktop app.",
+    "Join from the web or use the desktop app.",
   ],
 ];
 function Bento() {
   return (
     <section className="section container" id="features">
       <SectionHeading
-        eyebrow="03 / THE TOOLKIT"
+        eyebrow="03 · THE TOOLKIT"
         first="A whole studio."
         second="For two."
       />
@@ -464,7 +571,7 @@ function Bento() {
             <br />
             That’s the point.
           </h3>
-          <p>Focused calls, with room for exactly one guest.</p>
+          <p>Focused calls with room for exactly one guest.</p>
         </div>
         {features.map(([Icon, title, desc]) => (
           <motion.div
@@ -486,13 +593,13 @@ function How() {
   return (
     <section className="section container" id="how">
       <SectionHeading
-        eyebrow="04 / THREE STEPS"
+        eyebrow="04 · THREE STEPS"
         first="Start in seconds."
         second="Stay for the conversation."
       />
       <div className="how-grid">
         {[
-          [CircleDot, "Start a room", "Choose a name and create your room."],
+          [CircleDot, "Start a room", "Enter your name and create a room."],
           [
             Copy,
             "Share the code",
@@ -501,7 +608,7 @@ function How() {
           [
             Video,
             "Make it yours",
-            "Approve them, then talk, share and record.",
+            "Approve them, then talk, share, and record.",
           ],
         ].map(([Icon, t, d], i) => (
           <div className="how-step" key={t}>
@@ -519,8 +626,8 @@ function How() {
 }
 const faqs = [
   [
-    "Which Windows versions?",
-    "The Windows app targets Windows 10 and later. You can also use a supported modern browser.",
+    "Which Windows versions are supported?",
+    "The Windows app supports Windows 10 and later. You can also use a supported modern browser.",
   ],
   [
     "Does my guest need to install anything?",
@@ -528,7 +635,7 @@ const faqs = [
   ],
   [
     "Is it really free?",
-    `Yes. ${BRAND} has no account, plan, or billing. Hosting your own deployment may be subject to free-tier limits.`,
+    `Yes. ${BRAND} requires no account or payment. If you host your own deployment, free-tier limits may apply.`,
   ],
   [
     "Is my video stored anywhere?",
@@ -540,7 +647,7 @@ const faqs = [
   ],
   [
     "Can I record?",
-    "Yes. Browser recordings download as WebM. The Windows app can export MP4. Let your guest know before recording.",
+    "Yes. Browser recordings are saved as WebM files. The Windows app can export MP4 files. Let your guest know before recording.",
   ],
   [
     "Why might a call fail to connect?",
@@ -551,7 +658,7 @@ function Faq() {
   return (
     <section className="section container faq-section" id="faq">
       <SectionHeading
-        eyebrow="05 / GOOD TO KNOW"
+        eyebrow="05 · GOOD TO KNOW"
         first="A few answers."
         second="Before you begin."
       />
@@ -581,8 +688,14 @@ function Footer() {
           </div>
           <div>
             <span className="mono">PRODUCT</span>
-            <a href="/studio/">Open studio</a>
-            <a href={DOWNLOAD_URL}>Windows app</a>
+            <a href="/studio/">Open in browser</a>
+            <a
+              href={WINDOWS_DOWNLOAD_URL}
+              target={HAS_INSTALLER_URL ? undefined : "_blank"}
+              rel={HAS_INSTALLER_URL ? undefined : "noopener noreferrer"}
+            >
+              {HAS_INSTALLER_URL ? "Download for Windows" : "Windows releases"}
+            </a>
             <a href="/dashboard/">Dashboard</a>
           </div>
           <div>
@@ -594,7 +707,7 @@ function Footer() {
           <div>
             <span className="mono">PROJECT</span>
             <a
-              href="https://github.com/saksham-rathore/Duo-Studio"
+              href={GITHUB_URL}
               target="_blank"
               rel="noopener noreferrer"
             >

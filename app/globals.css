@@ -1,10 +1,11 @@
-﻿:root {
+:root {
+  --font-sans: 'General Sans', Arial, sans-serif;
   --bg: #fff;
   --surface: #f3f3f3;
   --surface-2: #ececec;
-  --ink: #111;
-  --muted: #6b6b6b;
-  --faint: #9a9a9a;
+  --ink: #212121;
+  --muted: #8d8d8d;
+  --faint: #8d8d8d;
   --line: #e7e7e7;
   --dark-card: #111;
   --accent: #f6c343;
@@ -19,6 +20,14 @@
   --pill: 999px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
+@font-face {
+  font-family: 'General Sans';
+  src: url('/fonts/general-sans-variable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 500;
+  font-display: swap;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -29,7 +38,8 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: var(--font-geist), Arial, sans-serif;
+  font-family: var(--font-sans);
+  font-weight: 500;
   -webkit-font-smoothing: antialiased;
 }
 button,
@@ -74,12 +84,16 @@ h2 {
 h1 span,
 h2 span.tone,
 .section-heading h2 span {
-  color: #8a8a8a;
+  color: var(--muted);
+}
+.hero h1 .hero-heading-secondary {
+  color: var(--muted);
 }
 .mono,
 .eyebrow {
-  font-family: var(--font-mono), monospace;
+  font-family: var(--font-sans);
   font-size: 12px;
+  font-weight: 500;
 }
 .eyebrow {
   color: var(--muted);
@@ -136,15 +150,15 @@ h2 span.tone,
 }
 .button-gray {
   background: var(--surface);
-  color: #111;
+  color: var(--ink);
 }
 .button-yellow {
   background: var(--accent);
-  color: #111;
+  color: var(--ink);
 }
 .button-white {
   background: white;
-  color: #111;
+  color: var(--ink);
 }
 .chip {
   display: inline-flex;
@@ -154,9 +168,7 @@ h2 span.tone,
   border-radius: var(--pill);
   padding: 8px 13px;
   background: white;
-  font:
-    12px var(--font-mono),
-    monospace;
+  font: 400 12px var(--font-sans);
 }
 .card {
   border-radius: var(--radius);
@@ -172,9 +184,7 @@ h2 span.tone,
   align-items: center;
   gap: 7px;
   border-radius: var(--pill);
-  font:
-    11px var(--font-mono),
-    monospace;
+  font: 400 11px var(--font-sans);
 }
 .badge > span {
   width: 7px;
@@ -209,7 +219,7 @@ h2 span.tone,
 }
 .segmented button.yellow {
   background: var(--accent);
-  color: #111;
+  color: var(--ink);
 }
 .logo {
   display: inline-flex;
@@ -290,7 +300,7 @@ textarea {
   border: 1px solid var(--line);
   border-radius: 12px;
   background: white;
-  color: #111;
+  color: var(--ink);
   padding: 12px 14px;
   outline: none;
 }
@@ -366,6 +376,82 @@ a:focus:not(:focus-visible) {
 }
 .nav-actions {
   gap: 18px;
+}
+.github-star-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.download-menu {
+  position: relative;
+  display: inline-flex;
+}
+.download-toggle {
+  gap: 9px;
+}
+.download-chevron {
+  transition: transform 0.2s var(--ease);
+}
+.download-chevron.open {
+  transform: rotate(180deg);
+}
+.download-popover {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 9px);
+  right: 0;
+  width: min(350px, calc(100vw - 32px));
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: white;
+  box-shadow: 0 18px 45px #00000018;
+  text-align: left;
+}
+.download-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 74px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.download-option:hover {
+  background: var(--surface-2);
+}
+.download-platform-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #111;
+  color: white;
+}
+.download-platform-icon svg {
+  width: 22px;
+  height: 22px;
+}
+.download-option-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+.download-option-copy strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.download-option-copy small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.download-option > svg {
+  color: var(--muted);
 }
 .nav-menu {
   display: none;
@@ -477,7 +563,7 @@ a:focus:not(:focus-visible) {
   right: 23px;
   bottom: 26px;
   background: #fff;
-  color: #111;
+  color: var(--ink);
   border-radius: 13px;
   padding: 10px 14px;
   font-size: 12px;
@@ -485,9 +571,7 @@ a:focus:not(:focus-visible) {
 }
 .mock-code {
   color: #8fe2b9;
-  font:
-    clamp(10px, 1.7vw, 18px) var(--font-mono),
-    monospace;
+  font: clamp(10px, 1.7vw, 18px) var(--font-sans);
   line-height: 2;
 }
 .mock-code div:nth-child(2) {
@@ -531,7 +615,7 @@ a:focus:not(:focus-visible) {
 }
 .layout-thumbs .selected {
   background: #f6c343;
-  color: #111;
+  color: var(--ink);
 }
 .mock-rec {
   color: #ccc;
@@ -575,9 +659,7 @@ a:focus:not(:focus-visible) {
   background: white;
   border-radius: 99px;
   padding: 8px 12px;
-  font:
-    11px var(--font-mono),
-    monospace;
+  font: 11px var(--font-sans);
 }
 .diagram-steps {
   display: flex;
@@ -591,11 +673,11 @@ a:focus:not(:focus-visible) {
   gap: 17px;
   padding: 18px;
   border-radius: 15px;
-  color: #999;
+  color: var(--muted);
 }
 .diagram-steps > div.active {
   background: white;
-  color: #111;
+  color: var(--ink);
 }
 .diagram-steps strong {
   font-size: 13px;
@@ -608,7 +690,7 @@ a:focus:not(:focus-visible) {
   align-items: center;
   border: 0;
   background: none;
-  color: #666;
+  color: var(--muted);
   font-size: 12px;
   margin: 10px 0 0 15px;
 }
@@ -627,9 +709,7 @@ a:focus:not(:focus-visible) {
   display: flex;
   gap: 9px;
   align-items: center;
-  font:
-    11px var(--font-mono),
-    monospace;
+  font: 11px var(--font-sans);
   color: var(--muted);
 }
 .chat-demo {
@@ -679,13 +759,11 @@ a:focus:not(:focus-visible) {
   font-size: 12px;
 }
 .file-demo small {
-  color: #888;
+  color: var(--muted);
   margin-top: 4px;
 }
 .file-demo > span {
-  font:
-    11px var(--font-mono),
-    monospace;
+  font: 11px var(--font-sans);
 }
 .recording-panel {
   background: #191919;
@@ -911,9 +989,18 @@ a:focus:not(:focus-visible) {
 @media (max-width: 600px) {
   .landing-nav {
     width: calc(100% - 24px);
+    gap: 10px;
+    padding-inline: 10px;
   }
   .landing-nav .button {
     display: none;
+  }
+  .landing-nav .download-toggle {
+    display: inline-flex;
+    min-height: 40px;
+    padding-inline: 13px;
+    gap: 6px;
+    font-size: 12px;
   }
   .hero {
     padding-top: 82px;
@@ -1230,7 +1317,7 @@ a:focus:not(:focus-visible) {
   height: 100%;
   min-height: 0;
   background: #f4f4f4;
-  color: #111;
+  color: var(--ink);
   border-radius: 18px;
   display: flex;
   flex-direction: column;
@@ -1294,7 +1381,7 @@ a:focus:not(:focus-visible) {
   gap: 6px;
 }
 .transfer span {
-  color: #666;
+  color: var(--muted);
 }
 .transfer progress {
   width: 100%;
@@ -1436,11 +1523,11 @@ a:focus:not(:focus-visible) {
   border-radius: 999px;
   padding: 12px 15px;
   font-size: 13px;
-  color: #555;
+  color: var(--muted);
 }
 .dashboard-sidebar nav a.active {
   background: var(--surface);
-  color: #111;
+  color: var(--ink);
   font-weight: 600;
 }
 .sidebar-start {
@@ -1498,7 +1585,7 @@ a:focus:not(:focus-visible) {
   align-items: center;
   gap: 10px;
   font-size: 13px;
-  color: #555;
+  color: var(--muted);
 }
 .setup-actions {
   display: flex;
@@ -1545,7 +1632,7 @@ a:focus:not(:focus-visible) {
   border-radius: 20px;
   padding: 50px;
   text-align: center;
-  color: #999;
+  color: var(--muted);
   font-size: 14px;
 }
 .session-list {
@@ -1597,7 +1684,7 @@ a:focus:not(:focus-visible) {
   font-size: 23px;
 }
 .chart-head .mono {
-  color: #aaa;
+  color: var(--muted);
 }
 .bar-chart {
   height: 250px;
@@ -1630,7 +1717,7 @@ a:focus:not(:focus-visible) {
   transform: translateX(-50%);
   z-index: 2;
   background: white;
-  color: #111;
+  color: var(--ink);
   padding: 8px;
   border-radius: 7px;
   white-space: nowrap;
@@ -1638,7 +1725,7 @@ a:focus:not(:focus-visible) {
 }
 .chart-empty {
   text-align: center;
-  color: #888;
+  color: var(--muted);
   font-size: 12px;
 }
 .limits-card h2 {
