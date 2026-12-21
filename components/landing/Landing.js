@@ -604,7 +604,7 @@ function Footer() {
           </div>
         </div>
         <div className="footer-word" aria-hidden="true">
-          {BRAND.toLowerCase()}
+          {BRAND}
         </div>
       </div>
     </footer>
