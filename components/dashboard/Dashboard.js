@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import Link from "next/link";
 import {
   LayoutDashboard,
   ChartNoAxesColumn,
@@ -13,11 +14,14 @@ import {
   FolderOpen,
   Trash2,
   Download,
+  Menu,
+  X,
 } from "lucide-react";
-import { Logo, Button, Segmented } from "@/components/ui";
+import { Logo, Button, Segmented, Toast } from "@/components/ui";
 import { historyStore } from "@/lib/historyStore";
 import { api } from "@/lib/client/duoClient";
 import { DOWNLOAD_URL } from "@/lib/brand";
+import { readMotionMs } from "@/components/ui/motion";
 const empty = {
   totalSeconds: 0,
   sessions: 0,
@@ -53,35 +57,56 @@ function useSettings() {
 }
 export function Shell({ children }) {
   const path = usePathname();
+  const [navOpen, setNavOpen] = useState(false);
+  const [hoveredIndex, setHoveredIndex] = useState(null);
   const links = [
     [LayoutDashboard, "Overview", "/dashboard/"],
     [ChartNoAxesColumn, "Usage", "/dashboard/usage/"],
     [Clapperboard, "Recordings", "/dashboard/recordings/"],
     [Settings, "Settings", "/dashboard/settings/"],
   ];
+  const activeIndex = Math.max(0, links.findIndex(([, , href]) => path === href || path === href.slice(0, -1)));
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") setNavOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [navOpen]);
   return (
     <div className="dashboard-shell">
-      <aside className="dashboard-sidebar">
+      <aside className={`dashboard-sidebar ${navOpen ? "nav-open" : ""}`}>
         <div className="sidebar-top">
           <a href="/dashboard/">
             <Logo />
           </a>
           <span className="mono">STUDIO</span>
+          <button className="dash-nav-trigger" type="button" aria-label="Open dashboard navigation" aria-expanded={navOpen} onClick={() => setNavOpen(true)}><Menu size={20} /></button>
         </div>
-        <nav aria-label="Dashboard navigation">
+        <button className="dash-nav-overlay" type="button" aria-label="Close dashboard navigation" onClick={() => setNavOpen(false)} />
+        <nav aria-label="Dashboard navigation" style={{ "--nav-index": hoveredIndex ?? activeIndex }} onMouseLeave={() => setHoveredIndex(null)}>
+          <button className="dash-nav-close" type="button" aria-label="Close dashboard navigation" onClick={() => setNavOpen(false)}><X size={19} /></button>
           <span className="mono sidebar-label">WORKSPACE</span>
-          {links.map(([Icon, title, href]) => (
-            <a
+          <div className="dash-nav-links">
+          <span className="dash-nav-indicator" aria-hidden="true" />
+          {links.map(([Icon, title, href], index) => (
+            <Link
               key={title}
               className={
                 path === href || path === href.slice(0, -1) ? "active" : ""
               }
               href={href}
+              onPointerEnter={() => setHoveredIndex(index)}
+              onFocus={() => setHoveredIndex(index)}
+              onClick={() => setNavOpen(false)}
+              aria-current={index === activeIndex ? "page" : undefined}
             >
               <Icon size={18} />
               {title}
-            </a>
+            </Link>
           ))}
+          </div>
         </nav>
         <div className="sidebar-start card">
           <span className="mono">READY TO CONNECT?</span>
@@ -399,6 +424,7 @@ export function Preferences() {
     if (!confirm("Clear session history on this device?")) return;
     await historyStore.clear();
     setCleared(true);
+    setTimeout(() => setCleared(false), readMotionMs("--toast-hold", 2200));
   }
   return (
     <Shell>
@@ -455,8 +481,8 @@ export function Preferences() {
         <Button variant="white" onClick={clear} icon={Trash2}>
           Clear history
         </Button>
-        {cleared && <span role="status">History cleared.</span>}
       </div>
+      <Toast open={cleared}>History cleared.</Toast>
     </Shell>
   );
 }

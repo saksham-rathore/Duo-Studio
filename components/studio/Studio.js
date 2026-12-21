@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   Mic,
   MicOff,
@@ -34,7 +35,8 @@ import {
   BROWSER_FILE_LIMIT,
   DESKTOP_FILE_LIMIT,
 } from "@/lib/protocol";
-import { Button, Logo, Badge, Segmented } from "@/components/ui";
+import { Button, Logo, Badge, Segmented, Toast } from "@/components/ui";
+import { motionValues, readMotionMs } from "@/components/ui/motion";
 
 const mediaConstraints = (cameraId, micId) => ({
   video: {
@@ -58,6 +60,7 @@ function downloadBlob(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 export default function Studio() {
+  const reduce = useReducedMotion();
   const [name, setName] = useState(""),
     [code, setCode] = useState(""),
     [cameraId, setCameraId] = useState(""),
@@ -75,12 +78,15 @@ export default function Studio() {
     [sharing, setSharing] = useState(false),
     [layout, setLayout] = useState("side"),
     [chatOpen, setChatOpen] = useState(false),
+    [chatMounted, setChatMounted] = useState(false),
     [messages, setMessages] = useState([]),
     [draft, setDraft] = useState(""),
     [transfers, setTransfers] = useState([]),
     [recording, setRecording] = useState(false),
     [recSeconds, setRecSeconds] = useState(0),
     [sourceList, setSourceList] = useState(null),
+    [sourceClosing, setSourceClosing] = useState(false),
+    [copied, setCopied] = useState(false),
     [recoverable, setRecoverable] = useState([]);
   const localVideo = useRef(null),
     remoteVideo = useRef(null),
@@ -141,6 +147,43 @@ export default function Studio() {
     const t = setInterval(() => setRecSeconds((s) => s + 1), 1000);
     return () => clearInterval(t);
   }, [recording]);
+  useEffect(() => {
+    if (chatOpen) return;
+    const timer = setTimeout(() => setChatMounted(false), readMotionMs("--panel-close-dur", 350));
+    return () => clearTimeout(timer);
+  }, [chatOpen]);
+  useEffect(() => {
+    if (!sourceList) return;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") closeSourceList();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [sourceList]);
+  function toggleChat() {
+    if (chatOpen) {
+      setChatOpen(false);
+      return;
+    }
+    setChatMounted(true);
+    requestAnimationFrame(() => setChatOpen(true));
+  }
+  function closeSourceList() {
+    setSourceClosing(true);
+    setTimeout(() => {
+      setSourceList(null);
+      setSourceClosing(false);
+    }, readMotionMs("--modal-close-dur", 150));
+  }
+  async function copyInvite() {
+    try {
+      await navigator.clipboard.writeText(`${location.origin}/studio/#${room.code}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), readMotionMs("--toast-hold", 2200));
+    } catch {
+      setError("Could not copy the invite link.");
+    }
+  }
   async function preview() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia(
@@ -331,6 +374,7 @@ export default function Studio() {
         .catch((e) => setError(e.message));
     } catch (e) {
       setError(e.message);
+      return false;
     }
   }
   async function join() {
@@ -338,7 +382,7 @@ export default function Studio() {
     const c = code.trim().toLowerCase();
     if (!/^[a-z2-9]{6}$/.test(c)) {
       setError("Enter a valid six-character room code.");
-      return;
+      return false;
     }
     try {
       const stream = localStream.current || (await preview());
@@ -364,6 +408,7 @@ export default function Studio() {
         e.status === 404 ? "Room not found. Check the code." : e.message,
       );
       setStatus("Lobby");
+      return false;
     }
   }
   async function decide(accept) {
@@ -427,7 +472,7 @@ export default function Studio() {
   async function share(sourceId) {
     try {
       if (sourceId) window.duo.screens.select(sourceId);
-      setSourceList(null);
+      if (sourceList) closeSourceList();
       const stream = await navigator.mediaDevices.getDisplayMedia({
         video: true,
         audio: false,
@@ -467,6 +512,7 @@ export default function Studio() {
   async function pickShare() {
     if (sharing) return stopShare();
     if (window.duo?.screens) {
+      setSourceClosing(false);
       setSourceList(await window.duo.screens.list());
       return;
     }
@@ -685,9 +731,17 @@ export default function Studio() {
       setRecoverable((rows) => rows.filter((x) => x.path !== item.path));
     } catch (e) {
       setError(e.message);
+      return false;
     }
   }
   const ready = channel.current?.readyState === "open";
+  const noticeMotion = {
+    layout: reduce ? false : "position",
+    initial: reduce ? false : { opacity: 0, y: 12 },
+    animate: { opacity: 1, y: 0 },
+    exit: reduce ? { opacity: 0 } : { opacity: 0, y: -8, transition: { duration: motionValues.fast, ease: motionValues.smoothOut } },
+    transition: { duration: reduce ? 0 : motionValues.medium, ease: motionValues.smoothOut },
+  };
   return (
     <main className="studio-shell">
       <header className="studio-header">
@@ -747,7 +801,7 @@ export default function Studio() {
                   {recoverable.map((item) => (
                     <div key={item.path}>
                       <span>{new Date(item.mtime).toLocaleString()}</span>
-                      <button onClick={() => recover(item)}>Export MP4</button>
+                      <Button onClick={() => recover(item)}>Export MP4</Button>
                       <button onClick={() => recover(item, true)}>
                         Discard
                       </button>
@@ -816,26 +870,24 @@ export default function Studio() {
             </div>
             {room.role === "host" && (
               <button
-                onClick={() =>
-                  navigator.clipboard.writeText(
-                    `${location.origin}/studio/#${room.code}`,
-                  )
-                }
+                onClick={copyInvite}
               >
                 <Copy size={16} /> Copy invite link
               </button>
             )}
           </div>
+          <div className="notice-stack" aria-live="polite">
+          <AnimatePresence initial={false}>
           {recording && (
-            <div className="record-banner" role="status">
+            <motion.div className="record-banner" role="status" key="recording" {...noticeMotion}>
               <CircleDot size={14} /> Recording in progress{" "}
               {recSeconds
                 ? `· ${Math.floor(recSeconds / 60)}:${String(recSeconds % 60).padStart(2, "0")}`
                 : ""}
-            </div>
+            </motion.div>
           )}
           {pending && (
-            <div className="approval" role="alert">
+            <motion.div className="approval" role="alert" key="pending" {...noticeMotion}>
               <strong>{pending} wants to join</strong>
               <Button
                 variant="yellow"
@@ -847,16 +899,16 @@ export default function Studio() {
               <Button variant="gray" onClick={() => decide(false)} icon={X}>
                 Reject
               </Button>
-            </div>
+            </motion.div>
           )}
           {status === "Rejected" && (
-            <div className="approval">
+            <motion.div className="approval" key="rejected" {...noticeMotion}>
               The host declined your request.{" "}
               <Button onClick={leave}>Back to lobby</Button>
-            </div>
+            </motion.div>
           )}
           {status === "Failed" && (
-            <div className="approval">
+            <motion.div className="approval" key="failed" {...noticeMotion}>
               Connection failed.{" "}
               <Button onClick={() => conn.current?.restartIce?.()}>
                 Reconnect
@@ -864,14 +916,16 @@ export default function Studio() {
               <Button variant="gray" onClick={leave}>
                 Leave
               </Button>
-            </div>
+            </motion.div>
           )}
           {error && (
-            <p role="alert" className="form-error">
+            <motion.p role="alert" className="form-error notice-error" key="error" {...noticeMotion}>
               {error}
-            </p>
+            </motion.p>
           )}
-          <div className={`room-content ${chatOpen ? "with-chat" : ""}`}>
+          </AnimatePresence>
+          </div>
+          <div className={`room-content ${chatMounted ? "with-chat" : ""}`}>
             <div className={`video-stage ${layout === "pip" ? "pip" : ""}`}>
               <div className="video-tile">
                 <video ref={localVideo} autoPlay muted playsInline />
@@ -891,8 +945,8 @@ export default function Studio() {
                 )}
               </div>
             </div>
-            {chatOpen && (
-              <aside className="chat-panel" aria-label="Chat and files">
+            {chatMounted && (
+              <aside className="chat-panel t-panel-slide" data-open={chatOpen} aria-hidden={!chatOpen} inert={!chatOpen} aria-label="Chat and files">
                 <div className="chat-head">
                   <strong>Chat & files</strong>
                   <button
@@ -917,7 +971,9 @@ export default function Studio() {
                       <span>
                         {t.status} · {t.progress}%
                       </span>
-                      <progress max="100" value={t.progress} />
+                      <div className="t-progress" role="progressbar" aria-label={`${t.name} transfer progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={t.progress}>
+                        <div className="t-progress-fill" style={{ "--value": t.progress / 100 }} />
+                      </div>
                       {t.status === "offered" && (
                         <div>
                           <button onClick={() => acceptFile(t.id)}>
@@ -1012,14 +1068,14 @@ export default function Studio() {
               aria-pressed={!micOn}
               onClick={() => toggleTrack("audio")}
             >
-              {micOn ? <Mic /> : <MicOff />}
+              <span className="t-icon-swap" data-state={micOn ? "a" : "b"} aria-hidden="true"><span className="t-icon" data-icon="a"><Mic /></span><span className="t-icon" data-icon="b"><MicOff /></span></span>
             </button>
             <button
               aria-label={cameraOn ? "Turn camera off" : "Turn camera on"}
               aria-pressed={!cameraOn}
               onClick={() => toggleTrack("video")}
             >
-              {cameraOn ? <Video /> : <VideoOff />}
+              <span className="t-icon-swap" data-state={cameraOn ? "a" : "b"} aria-hidden="true"><span className="t-icon" data-icon="a"><Video /></span><span className="t-icon" data-icon="b"><VideoOff /></span></span>
             </button>
             <button
               aria-label={sharing ? "Stop screen share" : "Share screen"}
@@ -1051,7 +1107,7 @@ export default function Studio() {
             <button
               aria-label="Toggle chat"
               aria-pressed={chatOpen}
-              onClick={() => setChatOpen(!chatOpen)}
+              onClick={toggleChat}
             >
               <MessageCircle />
             </button>
@@ -1063,27 +1119,29 @@ export default function Studio() {
       )}
       {sourceList && (
         <div
-          className="source-modal"
+          className={`source-modal ${sourceClosing ? "is-closing" : "is-open"}`}
           role="dialog"
           aria-modal="true"
           aria-label="Choose screen or window"
+          onClick={(event) => { if (event.target === event.currentTarget) closeSourceList(); }}
         >
           <div className="card">
             <h2>Choose what to share</h2>
             <div className="source-grid">
-              {sourceList.map((s) => (
-                <button key={s.id} onClick={() => share(s.id)}>
+              {sourceList.map((s, index) => (
+                <button key={s.id} autoFocus={index === 0} onClick={() => share(s.id)}>
                   <img src={s.thumb} alt="" />
                   <span>{s.name}</span>
                 </button>
               ))}
             </div>
-            <Button variant="gray" onClick={() => setSourceList(null)}>
+            <Button variant="gray" onClick={closeSourceList}>
               Cancel
             </Button>
           </div>
         </div>
       )}
+      <Toast open={copied}>Invite link copied</Toast>
     </main>
   );
 }

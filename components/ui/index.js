@@ -1,7 +1,8 @@
 "use client";
-import { motion, AnimatePresence, useReducedMotion } from "motion/react";
-import { Plus, X } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Plus, X, LoaderCircle, Check } from "lucide-react";
 import { BRAND } from "@/lib/brand";
+import { readMotionMs } from "./motion";
 
 export function Logo({ compact = false }) {
   return (
@@ -23,10 +24,54 @@ export function Button({
   ...props
 }) {
   const Tag = props.href ? "a" : "button";
+  const [state, setState] = useState("idle");
+  const [pending, setPending] = useState(false);
+  const busy = useRef(false);
+  const timers = useRef([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const handleClick = async (event) => {
+    if (busy.current || state !== "idle" || !props.onClick) return;
+    const result = props.onClick(event);
+    if (!result || typeof result.then !== "function") return;
+    busy.current = true;
+    setPending(true);
+    const started = performance.now();
+    const reveal = setTimeout(() => setState("loading"), readMotionMs("--loading-btn-delay", 300));
+    timers.current.push(reveal);
+    try {
+      const success = await result;
+      clearTimeout(reveal);
+      setPending(false);
+      if (success === false) {
+        busy.current = false;
+        setState("idle");
+        return;
+      }
+      const remaining = readMotionMs("--loading-btn-min", 500) - (performance.now() - started);
+      if (remaining > 0) await new Promise((resolve) => {
+        timers.current.push(setTimeout(resolve, remaining));
+      });
+      setState("done");
+      timers.current.push(setTimeout(() => { setState("idle"); busy.current = false; }, readMotionMs("--loading-btn-done-hold", 900)));
+    } catch {
+      clearTimeout(reveal);
+      busy.current = false;
+      setPending(false);
+      setState("idle");
+    }
+  };
   return (
-    <Tag className={`button button-${variant} ${className}`} {...props}>
-      {Icon && <Icon size={17} aria-hidden="true" />}
-      {children}
+    <Tag
+      className={`button button-${variant} t-press t-loading-btn ${className}`}
+      {...props}
+      onClick={Tag === "button" ? handleClick : props.onClick}
+      data-state={state}
+      aria-busy={pending}
+      disabled={Tag === "button" ? props.disabled || pending : undefined}
+    >
+      <span className="t-loading-btn-label">{Icon && <Icon size={17} aria-hidden="true" />}{children}</span>
+      <span className="t-loading-btn-icon t-loading-btn-spin" aria-hidden="true"><LoaderCircle size={18} /></span>
+      <span className="t-loading-btn-icon t-loading-btn-done" aria-hidden="true"><Check size={18} /></span>
     </Tag>
   );
 }
@@ -47,16 +92,25 @@ export function Badge({ children, tone = "ok" }) {
     </span>
   );
 }
-export function Segmented({ options, value, onChange, yellow = false }) {
+export function Toast({ open, children }) {
   return (
-    <div className="segmented" role="group">
+    <div className="toast-host" aria-live="polite">
+      <div className={`t-toast ${open ? "is-open" : ""}`} aria-hidden={!open}>
+        {children}
+      </div>
+    </div>
+  );
+}
+export function Segmented({ options, value, onChange, yellow = false }) {
+  const activeIndex = Math.max(0, options.findIndex((option) => option.value === value));
+  return (
+    <div className={`segmented t-tabs ${yellow ? "yellow" : ""}`} role="group" style={{ "--segment-count": options.length, "--segment-index": activeIndex }}>
+      <span className="t-tabs-pill" aria-hidden="true" />
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
-          className={
-            value === o.value ? `active ${yellow ? "yellow" : ""}` : ""
-          }
+          className={value === o.value ? "active" : ""}
           onClick={() => onChange(o.value)}
           aria-pressed={value === o.value}
         >
@@ -87,16 +141,15 @@ export function IconChip({ children }) {
   );
 }
 export function Accordion({ items }) {
-  const reduce = useReducedMotion();
   return (
     <div className="faq-list">
       {items.map((item, i) => (
-        <FaqRow key={item[0]} item={item} i={i} reduce={reduce} />
+        <FaqRow key={item[0]} item={item} i={i} />
       ))}
     </div>
   );
 }
-function FaqRow({ item, i, reduce }) {
+function FaqRow({ item, i }) {
   const [open, setOpen] = React.useState(false);
   const id = `faq-${i}`;
   return (
@@ -113,21 +166,9 @@ function FaqRow({ item, i, reduce }) {
           {open ? <X size={18} /> : <Plus size={18} />}
         </span>
       </button>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div
-            id={id}
-            role="region"
-            initial={reduce ? false : { height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={reduce ? {} : { height: 0, opacity: 0 }}
-            transition={{ duration: reduce ? 0 : 0.35 }}
-          >
-            <p>{item[1]}</p>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <div id={id} className="faq-answer" data-open={open} role="region" aria-hidden={!open} inert={!open}>
+        <div><p>{item[1]}</p></div>
+      </div>
     </div>
   );
 }
-import React from "react";

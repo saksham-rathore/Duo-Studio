@@ -28,3 +28,6 @@ Recent commits use short imperative subjects with a type prefix, such as `feat: 
 ## Security & Configuration
 
 Copy `.env.example` to `.env.local` for local configuration. Keep credentials out of source control; configure Upstash and optional TURN values through environment variables. Review Electron IPC changes with the preload bridge’s context isolation and existing validation in mind.
+
+
+All UI motion uses the transitions.dev token scale; never hard-code durations or easing.
