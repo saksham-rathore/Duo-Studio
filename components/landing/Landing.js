@@ -20,6 +20,7 @@ import {
 } from "@/components/ui";
 import { BRAND, DOWNLOAD_URL } from "@/lib/brand";
 import WorkflowShowcase from "@/components/landing/WorkflowShowcase";
+import FeatureWorkflow from "@/components/landing/FeatureWorkflow";
 
 const GITHUB_URL = "https://github.com/saksham-rathore/Duo-Studio";
 const HAS_INSTALLER_URL = DOWNLOAD_URL !== "#download";
@@ -199,6 +200,7 @@ function Hero() {
           FREE · NO ACCOUNT · WINDOWS 10+
         </span>
       </motion.div>
+      <WorkflowShowcase />
     </section>
   );
 }
@@ -236,7 +238,7 @@ function Faq() {
   return (
     <section className="section container faq-section" id="faq">
       <SectionHeading
-        eyebrow="02 · GOOD TO KNOW"
+        eyebrow="GOOD TO KNOW"
         first="A few answers."
         second="Before you begin."
       />
@@ -310,7 +312,7 @@ export default function Landing() {
       <Navbar />
       <main>
         <Hero />
-        <WorkflowShowcase />
+        <FeatureWorkflow />
         <Faq />
       </main>
       <Footer />

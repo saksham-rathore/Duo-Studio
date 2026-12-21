@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
 import {
   ArrowRight,
   Check,
@@ -13,7 +13,6 @@ import {
   Mic,
   MicOff,
   MonitorUp,
-  Play,
   RotateCcw,
   Video,
   VideoOff,
@@ -58,9 +57,10 @@ function SharedScreen() {
 export default function WorkflowShowcase() {
   const rootRef = useRef(null);
   const visible = useInView(rootRef, { amount: 0.15 });
+  const { scrollYProgress } = useScroll({ target: rootRef, offset: ["start 85%", "end 15%"] });
   const reduce = useReducedMotion();
   const [step, setStep] = useState("room");
-  const [autoplay, setAutoplay] = useState(true);
+  const [mode, setMode] = useState("scroll");
   const [layout, setLayout] = useState("side");
   const [micOn, setMicOn] = useState(true);
   const [cameraOn, setCameraOn] = useState(true);
@@ -68,17 +68,26 @@ export default function WorkflowShowcase() {
 
   useEffect(() => {
     if (!reduce) return;
-    setAutoplay(false);
+    setMode("manual");
     setStep("call");
   }, [reduce]);
 
+  useMotionValueEvent(scrollYProgress, "change", (progress) => {
+    if (mode !== "scroll" || reduce) return;
+    const index = Math.max(0, Math.min(steps.length - 1, Math.floor(progress * steps.length)));
+    setStep((current) => current === steps[index].id ? current : steps[index].id);
+  });
+
   useEffect(() => {
-    if (!visible || !autoplay || reduce) return;
-    const timer = setInterval(() => {
-      setStep((current) => steps[(steps.findIndex((item) => item.id === current) + 1) % steps.length].id);
-    }, readMotionMs("--showcase-beat", 5200));
-    return () => clearInterval(timer);
-  }, [visible, autoplay, reduce]);
+    if (!visible || mode !== "replay" || reduce) return;
+    const index = steps.findIndex((item) => item.id === step);
+    if (index === steps.length - 1) {
+      setMode("manual");
+      return;
+    }
+    const timer = setTimeout(() => setStep(steps[index + 1].id), readMotionMs("--duration-slow", 400) * 4);
+    return () => clearTimeout(timer);
+  }, [visible, mode, reduce, step]);
 
   useEffect(() => {
     if (step !== "files") return;
@@ -95,12 +104,12 @@ export default function WorkflowShowcase() {
   const active = steps.find((item) => item.id === step);
   const connected = !["room", "invite"].includes(step);
   const select = (id) => {
-    setAutoplay(false);
+    setMode("manual");
     setStep(id);
   };
   const replay = () => {
     setStep("room");
-    setAutoplay(true);
+    setMode(reduce ? "manual" : "replay");
   };
   const sceneMotion = {
     initial: reduce ? false : { opacity: 0, y: 8 },
@@ -110,12 +119,7 @@ export default function WorkflowShowcase() {
   };
 
   return (
-    <section className="workflow-showcase container" id="features" ref={rootRef} data-visible={visible} aria-labelledby="workflow-heading">
-      <div className="workflow-intro" id="how">
-        <div><span className="eyebrow">01 · THE WORKFLOW</span><h2 id="workflow-heading">A room for two.<br /><span>Room to do more.</span></h2></div>
-        <p>Explore the call. Start with a room code, invite one person, then talk, share, and record together.</p>
-      </div>
-
+    <div className="workflow-showcase" id="how" ref={rootRef} data-visible={visible}>
       <div className="showcase-frame" role="group" aria-label="Interactive preview of a two-person Duo Studio room. Choose a feature in the sidebar to explore it.">
         <div className="showcase-window-bar">
           <span className="showcase-traffic" aria-hidden="true"><i /><i /><i /></span>
@@ -174,9 +178,9 @@ export default function WorkflowShowcase() {
             </div>
           </div>
 
-          <div className="showcase-detail" aria-live={autoplay ? "off" : "polite"}>
+          <div className="showcase-detail" aria-live={mode === "manual" ? "polite" : "off"}>
             <div className="showcase-detail-head"><span className="showcase-overline">INSIDE DUO STUDIO</span><strong>{active.title}</strong><p>{active.detail}</p></div>
-            {step === "room" && <div className="showcase-detail-body"><div className="showcase-detail-note"><span>01</span><strong>Start a room</strong><small>No account needed.</small></div><div className="showcase-detail-note"><span>02</span><strong>Share the code</strong><small>Invite exactly one guest.</small></div></div>}
+            {step === "room" && <div className="showcase-detail-body"><div className="showcase-detail-note"><CircleDot size={17} /><strong>Start a room</strong><small>No account needed.</small></div><div className="showcase-detail-note"><Copy size={17} /><strong>Share the code</strong><small>Invite exactly one guest.</small></div></div>}
             {step === "invite" && <div className="showcase-detail-body"><div className="showcase-chat-bubble outgoing">Join my room: K7M2XP</div><div className="showcase-chat-bubble incoming">I’m here! Let me in?</div><div className="showcase-detail-hint"><Check size={14} /> The host approves the guest.</div></div>}
             {step === "call" && <div className="showcase-detail-body"><div className="showcase-detail-note"><Video size={18} /><strong>Up to 720p video</strong><small>See and hear each other.</small></div><div className="showcase-detail-note"><Mic size={18} /><strong>Mic and camera controls</strong><small>Change them during the call.</small></div></div>}
             {step === "share" && <div className="showcase-detail-body"><div className="showcase-share-tile"><MonitorUp size={23} /><strong>Screen sharing</strong><small>Show a screen or window.</small></div><p className="showcase-detail-muted">Your guest stays in the room while you share.</p></div>}
@@ -188,15 +192,13 @@ export default function WorkflowShowcase() {
 
           <nav className="showcase-sidebar" aria-label="Explore Duo Studio features">
             {steps.map(({ id, label, icon: Icon }) => (
-              <button type="button" key={id} className={step === id ? "active" : ""} aria-pressed={step === id} onClick={() => select(id)}><Icon size={20} strokeWidth={1.7} /><span>{label}</span></button>
+              <motion.button type="button" key={id} initial={reduce ? false : { opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: reduce ? 0 : motionValues.fast, delay: reduce ? 0 : steps.findIndex((item) => item.id === id) * motionValues.quick, ease: motionValues.smoothOut }} className={step === id ? "active" : ""} aria-pressed={step === id} onClick={() => select(id)}><Icon size={20} strokeWidth={1.7} /><span>{label}</span></motion.button>
             ))}
           </nav>
         </div>
       </div>
 
-      <div className="showcase-caption"><span><i /> Demo preview · no call is active</span><button type="button" onClick={replay}>{autoplay ? <RotateCcw size={14} /> : <Play size={14} />} {autoplay ? "Replay tour" : "Play tour"}</button></div>
-      <div className="showcase-feature-line" aria-label="Duo Studio features"><span>720p video</span><span>Screen sharing</span><span>Chat and files</span><span>Local recording</span><span>One guest</span><span>No account</span></div>
-      <p className="showcase-privacy" id="privacy"><strong>Direct when possible.</strong> A small introducer helps your devices find each other. Your call, chat, and files then travel over a direct WebRTC connection when the network allows it.</p>
-    </section>
+      <div className="showcase-caption"><span><i /> Scroll or choose a feature · demo preview</span><button type="button" onClick={replay}><RotateCcw size={14} /> Replay tour</button></div>
+    </div>
   );
 }
