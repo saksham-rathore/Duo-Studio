@@ -16,6 +16,7 @@ import {
 } from "@/components/ui";
 import { BRAND, DOWNLOAD_URL } from "@/lib/brand";
 import { motionValues, readMotionMs } from "@/components/ui/motion";
+import { useDropdownMotion } from "@/components/ui/Dropdown";
 import WorkflowShowcase from "@/components/landing/WorkflowShowcase";
 import FeatureWorkflow from "@/components/landing/FeatureWorkflow";
 
@@ -24,21 +25,20 @@ const HAS_INSTALLER_URL = DOWNLOAD_URL !== "#download";
 const WINDOWS_DOWNLOAD_URL = HAS_INSTALLER_URL ? "/api/download/windows" : undefined;
 
 function DownloadMenu({ variant = "black" }) {
-  const [open, setOpen] = useState(false);
-  const reduce = useReducedMotion();
+  const { phase, isOpen, close, toggle } = useDropdownMotion();
   const id = useId();
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
   const DownloadOption = HAS_INSTALLER_URL ? "a" : "button";
 
   useEffect(() => {
-    if (!open) return;
+    if (!isOpen) return;
     const closeOutside = (event) => {
-      if (!rootRef.current?.contains(event.target)) setOpen(false);
+      if (!rootRef.current?.contains(event.target)) close();
     };
     const closeOnEscape = (event) => {
       if (event.key === "Escape") {
-        setOpen(false);
+        close();
         triggerRef.current?.focus();
       }
     };
@@ -48,7 +48,7 @@ function DownloadMenu({ variant = "black" }) {
       document.removeEventListener("pointerdown", closeOutside);
       document.removeEventListener("keydown", closeOnEscape);
     };
-  }, [open]);
+  }, [isOpen]);
 
   return (
     <div className="download-menu" ref={rootRef}>
@@ -56,56 +56,49 @@ function DownloadMenu({ variant = "black" }) {
         ref={triggerRef}
         type="button"
         className={`button button-${variant} download-toggle`}
-        aria-expanded={open}
+        aria-expanded={isOpen}
         aria-controls={id}
-        onClick={() => setOpen((value) => !value)}
+        onClick={toggle}
       >
         <Download size={17} aria-hidden="true" />
         Download
         <ChevronDown
           size={15}
-          className={`download-chevron ${open ? "open" : ""}`}
+          className={`download-chevron ${isOpen ? "open" : ""}`}
           aria-hidden="true"
         />
       </button>
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            id={id}
-            className="download-popover"
-            initial={reduce ? false : { opacity: 0, y: -8, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduce ? {} : { opacity: 0, y: -8, scale: 0.98 }}
-            transition={{ duration: reduce ? 0 : motionValues.fast, ease: motionValues.smoothOut }}
-          >
-            <DownloadOption
-              href={WINDOWS_DOWNLOAD_URL}
-              type={HAS_INSTALLER_URL ? undefined : "button"}
-              disabled={!HAS_INSTALLER_URL}
-              className="download-option"
-              onClick={() => setOpen(false)}
-            >
-              <span className="download-platform-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="currentColor">
-                  <rect x="2" y="2" width="9" height="9" />
-                  <rect x="13" y="2" width="9" height="9" />
-                  <rect x="2" y="13" width="9" height="9" />
-                  <rect x="13" y="13" width="9" height="9" />
-                </svg>
-              </span>
-              <span className="download-option-copy">
-                <strong>
-                  Download for Windows
-                </strong>
-                <small>
-                  {HAS_INSTALLER_URL ? "Windows 10 or later" : "Installer not published yet"}
-                </small>
-              </span>
-              <Download size={17} aria-hidden="true" />
-            </DownloadOption>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <div
+        id={id}
+        className={`download-popover t-dropdown ${phase}`}
+        data-origin="top-right"
+        aria-hidden={!isOpen}
+        inert={!isOpen}
+      >
+        <DownloadOption
+          href={WINDOWS_DOWNLOAD_URL}
+          type={HAS_INSTALLER_URL ? undefined : "button"}
+          disabled={!HAS_INSTALLER_URL}
+          className="download-option"
+          onClick={close}
+        >
+          <span className="download-platform-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <rect x="2" y="2" width="9" height="9" />
+              <rect x="13" y="2" width="9" height="9" />
+              <rect x="2" y="13" width="9" height="9" />
+              <rect x="13" y="13" width="9" height="9" />
+            </svg>
+          </span>
+          <span className="download-option-copy">
+            <strong>Download for Windows</strong>
+            <small>
+              {HAS_INSTALLER_URL ? "Windows 10 or later" : "Installer not published yet"}
+            </small>
+          </span>
+          <Download size={17} aria-hidden="true" />
+        </DownloadOption>
+      </div>
     </div>
   );
 }

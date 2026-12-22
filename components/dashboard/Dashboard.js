@@ -11,6 +11,8 @@ import {
   Camera,
   Mic,
   Wifi,
+  Info,
+  Clock3,
   FolderOpen,
   Trash2,
   Download,
@@ -18,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { Logo, Button, Segmented, Toast } from "@/components/ui";
+import { SelectMenu } from "@/components/ui/Dropdown";
 import { historyStore } from "@/lib/historyStore";
 import { api } from "@/lib/client/duoClient";
 import { DOWNLOAD_URL } from "@/lib/brand";
@@ -145,7 +148,10 @@ function SessionList({ rows }) {
       ))}
     </div>
   ) : (
-    <div className="dash-empty">Your sessions show up here.</div>
+    <div className="dash-empty">
+      <Clock3 size={22} aria-hidden="true" />
+      <span>Your sessions show up here.</span>
+    </div>
   );
 }
 export function Overview() {
@@ -203,7 +209,10 @@ export function Overview() {
               <Wifi size={16} />
               {ice}
             </span>
-            <span>App version {version}</span>
+            <span>
+              <Info size={16} />
+              App version {version}
+            </span>
           </div>
           <div className="setup-actions">
             <Button href="/studio/" variant="yellow">
@@ -232,7 +241,7 @@ export function Overview() {
       </div>
       <div className="dash-subhead">
         <h2>Recent sessions</h2>
-        <a href="/dashboard/usage/">View all →</a>
+        <a href="/dashboard/usage/">View all</a>
       </div>
       <SessionList rows={rows} />
     </Shell>
@@ -361,16 +370,22 @@ export function Recordings() {
       />
       {!rows ? (
         <div className="card recordings-browser">
-          <Clapperboard size={32} />
-          <h2>Recordings live in the Windows app.</h2>
-          <p>
-            Browser recordings download directly as WebM files. Your MP4 library
-            is available in the Windows app.
-          </p>
-          <Button href={DOWNLOAD_URL !== "#download" ? DOWNLOAD_URL : undefined} disabled={DOWNLOAD_URL === "#download"} icon={Download}>
-            Download for Windows
-          </Button>
-          {DOWNLOAD_URL === "#download" && <p>Windows installer not published yet.</p>}
+          <div className="recordings-browser-icon" aria-hidden="true">
+            <Clapperboard size={28} />
+          </div>
+          <div className="recordings-browser-body">
+            <h2>Recordings live in the Windows app.</h2>
+            <p>
+              Browser recordings download directly as WebM files. Your MP4 library
+              is available in the Windows app.
+            </p>
+            <div className="recordings-browser-actions">
+              <Button href={DOWNLOAD_URL !== "#download" ? DOWNLOAD_URL : undefined} disabled={DOWNLOAD_URL === "#download"} icon={Download}>
+                Download for Windows
+              </Button>
+              {DOWNLOAD_URL === "#download" && <span>Windows installer not published yet.</span>}
+            </div>
+          </div>
         </div>
       ) : rows.length ? (
         <div className="recording-grid">
@@ -406,7 +421,10 @@ export function Recordings() {
           ))}
         </div>
       ) : (
-        <div className="dash-empty">Your MP4 exports show up here.</div>
+        <div className="dash-empty">
+          <Clapperboard size={22} aria-hidden="true" />
+          <span>Your MP4 exports show up here.</span>
+        </div>
       )}
     </Shell>
   );
@@ -440,38 +458,29 @@ export function Preferences() {
             maxLength={24}
           />
         </label>
-        <label>
-          Default camera
-          <select
+        <div className="device-field">
+          <span>Default camera</span>
+          <SelectMenu
+            label="Default camera"
             value={settings.cameraId || ""}
-            onChange={(e) => save("cameraId", e.target.value)}
-          >
-            <option value="">System default</option>
-            {devices
+            onChange={(value) => save("cameraId", value)}
+            options={[{ value: "", label: "System default" }, ...devices
               .filter((d) => d.kind === "videoinput")
-              .map((d) => (
-                <option value={d.deviceId} key={d.deviceId}>
-                  {d.label || "Camera"}
-                </option>
-              ))}
-          </select>
-        </label>
-        <label>
-          Default microphone
-          <select
+              .map((d) => ({ value: d.deviceId, label: d.label || "Camera" }))]}
+          />
+        </div>
+        <div className="device-field">
+          <span>Default microphone</span>
+          <SelectMenu
+            label="Default microphone"
+            align="right"
             value={settings.micId || ""}
-            onChange={(e) => save("micId", e.target.value)}
-          >
-            <option value="">System default</option>
-            {devices
+            onChange={(value) => save("micId", value)}
+            options={[{ value: "", label: "System default" }, ...devices
               .filter((d) => d.kind === "audioinput")
-              .map((d) => (
-                <option value={d.deviceId} key={d.deviceId}>
-                  {d.label || "Microphone"}
-                </option>
-              ))}
-          </select>
-        </label>
+              .map((d) => ({ value: d.deviceId, label: d.label || "Microphone" }))]}
+          />
+        </div>
       </div>
       <div className="card settings-card">
         <h2>Session history</h2>

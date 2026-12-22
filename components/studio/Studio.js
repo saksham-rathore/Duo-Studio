@@ -36,6 +36,7 @@ import {
   DESKTOP_FILE_LIMIT,
 } from "@/lib/protocol";
 import { Button, Logo, Badge, Segmented, Toast } from "@/components/ui";
+import { SelectMenu } from "@/components/ui/Dropdown";
 import { motionValues, readMotionMs } from "@/components/ui/motion";
 
 const mediaConstraints = (cameraId, micId) => ({
@@ -743,7 +744,7 @@ export default function Studio() {
     transition: { duration: reduce ? 0 : motionValues.medium, ease: motionValues.smoothOut },
   };
   return (
-    <main className="studio-shell">
+    <main className="studio-shell" data-room={Boolean(room)}>
       <header className="studio-header">
         <a href="/dashboard/">
           <Logo />
@@ -757,26 +758,26 @@ export default function Studio() {
           <div>
             <span className="eyebrow">YOUR ROOM FOR TWO</span>
             <h1>
-              Make space for
-              <br />
-              <span>the conversation.</span>
+              <span className="lobby-headline-line">Make space for</span>
+              <span className="lobby-headline-line">the conversation.</span>
             </h1>
             <p className="muted">
               Start a room or join someone else. Your camera preview stays on
               this device.
             </p>
             <div className="lobby-form">
-              <label>
-                Your name
+              <label htmlFor="lobby-name">Your name</label>
+              <div className="lobby-action-row">
                 <input
+                  id="lobby-name"
                   value={name}
                   onChange={(e) => setName(e.target.value.slice(0, 24))}
                   placeholder="Your name"
                   maxLength={24}
                 />
-              </label>
-              <Button onClick={create}>Start a room</Button>
-              <div className="lobby-join">
+                <Button onClick={create}>Start a room</Button>
+              </div>
+              <div className="lobby-action-row">
                 <input
                   aria-label="Six-character room code"
                   value={code}
@@ -816,38 +817,29 @@ export default function Studio() {
             <span className="mono">CAMERA PREVIEW</span>
             {previewError && <p role="alert">{previewError}</p>}
             <div className="device-fields">
-              <label>
-                Camera
-                <select
+              <div className="device-field">
+                <span>Camera</span>
+                <SelectMenu
+                  label="Camera"
                   value={cameraId}
-                  onChange={(e) => setCameraId(e.target.value)}
-                >
-                  <option value="">Default camera</option>
-                  {devices
+                  onChange={setCameraId}
+                  options={[{ value: "", label: "Default camera" }, ...devices
                     .filter((d) => d.kind === "videoinput")
-                    .map((d) => (
-                      <option key={d.deviceId} value={d.deviceId}>
-                        {d.label || "Camera"}
-                      </option>
-                    ))}
-                </select>
-              </label>
-              <label>
-                Microphone
-                <select
+                    .map((d) => ({ value: d.deviceId, label: d.label || "Camera" }))]}
+                />
+              </div>
+              <div className="device-field">
+                <span>Microphone</span>
+                <SelectMenu
+                  label="Microphone"
+                  align="right"
                   value={micId}
-                  onChange={(e) => setMicId(e.target.value)}
-                >
-                  <option value="">Default microphone</option>
-                  {devices
+                  onChange={setMicId}
+                  options={[{ value: "", label: "Default microphone" }, ...devices
                     .filter((d) => d.kind === "audioinput")
-                    .map((d) => (
-                      <option key={d.deviceId} value={d.deviceId}>
-                        {d.label || "Microphone"}
-                      </option>
-                    ))}
-                </select>
-              </label>
+                    .map((d) => ({ value: d.deviceId, label: d.label || "Microphone" }))]}
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -1085,7 +1077,8 @@ export default function Studio() {
               <MonitorUp />
             </button>
             <button
-              aria-label="Toggle layout"
+              aria-label={layout === "side" ? "Switch to picture-in-picture layout" : "Switch to side-by-side layout"}
+              aria-pressed={layout === "pip"}
               onClick={() =>
                 setLayout((v) => {
                   const next = v === "side" ? "pip" : "side";
