@@ -2591,3 +2591,23 @@ button:not(.t-press):active {
   .feature-workflow[data-visible="true"] .fw-guest-card,
   .feature-workflow[data-visible="true"] .fw-chat-preview > * { animation: none; }
 }
+
+/* Give every preview scene its own scroll distance while keeping the room in view. */
+.workflow-showcase { --showcase-preview-height: min(710px, calc(100svh - 170px)); height: 700svh; padding-bottom: 0; }
+.showcase-sticky { position: sticky; top: max(76px, calc((100svh - var(--showcase-preview-height) - 85px) / 2)); }
+.showcase-workspace { height: var(--showcase-preview-height); }
+.workflow-showcase[data-reduced-motion="true"] { height: auto; padding-bottom: 100px; }
+.workflow-showcase[data-reduced-motion="true"] .showcase-sticky { position: static; }
+@media (max-width: 760px) {
+  .showcase-workspace { grid-template-rows: calc(100svh - 250px) auto; height: auto; }
+  .workflow-showcase[data-reduced-motion="false"] .showcase-detail { min-height: 0; }
+  .workflow-showcase[data-reduced-motion="false"] .showcase-detail-head { padding: 12px 16px; border-bottom: 0; }
+  .workflow-showcase[data-reduced-motion="false"] .showcase-detail-head > strong { margin-top: 5px; }
+  .workflow-showcase[data-reduced-motion="false"] .showcase-detail-head p { margin-top: 4px; }
+  .workflow-showcase[data-reduced-motion="false"] .showcase-detail-body,
+  .workflow-showcase[data-reduced-motion="false"] .showcase-detail-footer { display: none; }
+}
+@media (max-width: 520px) {
+  .showcase-sticky { top: 68px; }
+  .workflow-showcase[data-reduced-motion="false"] .showcase-main { height: max(300px, calc(100svh - 300px)); }
+}

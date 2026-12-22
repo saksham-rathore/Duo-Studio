@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
+import { AnimatePresence, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useSpring } from "motion/react";
 import {
   ArrowRight,
   Check,
@@ -56,8 +56,9 @@ function SharedScreen() {
 
 export default function WorkflowShowcase() {
   const rootRef = useRef(null);
-  const visible = useInView(rootRef, { amount: 0.15 });
-  const { scrollYProgress } = useScroll({ target: rootRef, offset: ["start 85%", "end 15%"] });
+  const visible = useInView(rootRef, { amount: "some" });
+  const { scrollYProgress } = useScroll({ target: rootRef, offset: ["start start", "end end"] });
+  const smoothScrollProgress = useSpring(scrollYProgress, { stiffness: 55, damping: 28, mass: 1 });
   const reduce = useReducedMotion();
   const [step, setStep] = useState("room");
   const [mode, setMode] = useState("scroll");
@@ -72,7 +73,7 @@ export default function WorkflowShowcase() {
     setStep("call");
   }, [reduce]);
 
-  useMotionValueEvent(scrollYProgress, "change", (progress) => {
+  useMotionValueEvent(smoothScrollProgress, "change", (progress) => {
     if (mode !== "scroll" || reduce) return;
     const index = Math.max(0, Math.min(steps.length - 1, Math.floor(progress * steps.length)));
     setStep((current) => current === steps[index].id ? current : steps[index].id);
@@ -115,11 +116,12 @@ export default function WorkflowShowcase() {
     initial: reduce ? false : { opacity: 0, y: 8 },
     animate: { opacity: 1, y: 0 },
     exit: reduce ? { opacity: 0 } : { opacity: 0, y: -8 },
-    transition: { duration: reduce ? 0 : motionValues.fast, ease: motionValues.smoothOut },
+    transition: { duration: reduce ? 0 : motionValues.slow, ease: motionValues.smoothOut },
   };
 
   return (
-    <div className="workflow-showcase" id="how" ref={rootRef} data-visible={visible}>
+    <div className="workflow-showcase" id="how" ref={rootRef} data-visible={visible} data-mode={mode} data-reduced-motion={!!reduce}>
+      <div className="showcase-sticky">
       <div className="showcase-frame" role="group" aria-label="Interactive preview of a two-person Duo Studio room. Choose a feature in the sidebar to explore it.">
         <div className="showcase-window-bar">
           <span className="showcase-traffic" aria-hidden="true"><i /><i /><i /></span>
@@ -199,6 +201,7 @@ export default function WorkflowShowcase() {
       </div>
 
       <div className="showcase-caption"><span><i /> Scroll or choose a feature · demo preview</span><button type="button" onClick={replay}><RotateCcw size={14} /> Replay tour</button></div>
+      </div>
     </div>
   );
 }
