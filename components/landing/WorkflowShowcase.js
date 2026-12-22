@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useSpring } from "motion/react";
+import { AnimatePresence, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
 import {
   ArrowRight,
+  ArrowDown,
   Check,
   CircleDot,
   Copy,
@@ -13,7 +14,6 @@ import {
   Mic,
   MicOff,
   MonitorUp,
-  RotateCcw,
   Video,
   VideoOff,
 } from "lucide-react";
@@ -58,7 +58,6 @@ export default function WorkflowShowcase() {
   const rootRef = useRef(null);
   const visible = useInView(rootRef, { amount: "some" });
   const { scrollYProgress } = useScroll({ target: rootRef, offset: ["start start", "end end"] });
-  const smoothScrollProgress = useSpring(scrollYProgress, { stiffness: 55, damping: 28, mass: 1 });
   const reduce = useReducedMotion();
   const [step, setStep] = useState("room");
   const [mode, setMode] = useState("scroll");
@@ -73,22 +72,12 @@ export default function WorkflowShowcase() {
     setStep("call");
   }, [reduce]);
 
-  useMotionValueEvent(smoothScrollProgress, "change", (progress) => {
-    if (mode !== "scroll" || reduce) return;
+  useMotionValueEvent(scrollYProgress, "change", (progress) => {
+    if (reduce) return;
+    if (mode === "manual") setMode("scroll");
     const index = Math.max(0, Math.min(steps.length - 1, Math.floor(progress * steps.length)));
     setStep((current) => current === steps[index].id ? current : steps[index].id);
   });
-
-  useEffect(() => {
-    if (!visible || mode !== "replay" || reduce) return;
-    const index = steps.findIndex((item) => item.id === step);
-    if (index === steps.length - 1) {
-      setMode("manual");
-      return;
-    }
-    const timer = setTimeout(() => setStep(steps[index + 1].id), readMotionMs("--duration-slow", 400) * 4);
-    return () => clearTimeout(timer);
-  }, [visible, mode, reduce, step]);
 
   useEffect(() => {
     if (step !== "files") return;
@@ -108,15 +97,11 @@ export default function WorkflowShowcase() {
     setMode("manual");
     setStep(id);
   };
-  const replay = () => {
-    setStep("room");
-    setMode(reduce ? "manual" : "replay");
-  };
   const sceneMotion = {
     initial: reduce ? false : { opacity: 0, y: 8 },
     animate: { opacity: 1, y: 0 },
     exit: reduce ? { opacity: 0 } : { opacity: 0, y: -8 },
-    transition: { duration: reduce ? 0 : motionValues.slow, ease: motionValues.smoothOut },
+    transition: { duration: reduce ? 0 : motionValues.fast, ease: motionValues.smoothOut },
   };
 
   return (
@@ -200,7 +185,7 @@ export default function WorkflowShowcase() {
         </div>
       </div>
 
-      <div className="showcase-caption"><span><i /> Scroll or choose a feature · demo preview</span><button type="button" onClick={replay}><RotateCcw size={14} /> Replay tour</button></div>
+      <div className="showcase-scroll-cue"><span>Keep scrolling</span><ArrowDown size={14} aria-hidden="true" /></div>
       </div>
     </div>
   );

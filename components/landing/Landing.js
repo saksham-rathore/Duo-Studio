@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
-import { motion, useReducedMotion, AnimatePresence } from "motion/react";
+import { motion, useInView, useReducedMotion, AnimatePresence } from "motion/react";
 import {
-  Video,
   Menu,
   X,
   Download,
@@ -14,10 +13,9 @@ import {
   Button,
   Logo,
   Accordion,
-  IconChip,
 } from "@/components/ui";
 import { BRAND, DOWNLOAD_URL } from "@/lib/brand";
-import { motionValues } from "@/components/ui/motion";
+import { motionValues, readMotionMs } from "@/components/ui/motion";
 import WorkflowShowcase from "@/components/landing/WorkflowShowcase";
 import FeatureWorkflow from "@/components/landing/FeatureWorkflow";
 
@@ -116,8 +114,9 @@ const reveal = {
   initial: { opacity: 0, y: 16 },
   whileInView: { opacity: 1, y: 0 },
   viewport: { once: true, amount: 0.15 },
-  transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] },
+  transition: { duration: motionValues.slow, ease: motionValues.smoothOut },
 };
+const heroWords = ["call", "share", "record"];
 function Navbar() {
   const [open, setOpen] = useState(false);
   return (
@@ -163,18 +162,40 @@ function Navbar() {
   );
 }
 function Hero() {
+  const headingRef = useRef(null);
+  const headingVisible = useInView(headingRef, { amount: "some" });
+  const reduce = useReducedMotion();
+  const [wordIndex, setWordIndex] = useState(0);
+
+  useEffect(() => {
+    if (!headingVisible || reduce) return;
+    const timer = setInterval(() => setWordIndex((index) => (index + 1) % heroWords.length), readMotionMs("--duration-slow", 400) * 7);
+    return () => clearInterval(timer);
+  }, [headingVisible, reduce]);
+
+  const activeWord = heroWords[wordIndex];
+
   return (
     <section className="hero container">
       <motion.div {...reveal}>
         <span className="eyebrow">ONE ROOM · TWO PEOPLE · EVERY TOOL</span>
-        <h1>
-          Call, share{" "}
-          <IconChip>
-            <Video />
-          </IconChip>{" "}
-          and record.
-          <br />
-          <span className="hero-heading-secondary">Just the two of you.</span>
+        <h1 className="hero-animated-heading" ref={headingRef} aria-label="Together, we call, share, and record.">
+          <motion.span className="hero-heading-lead" aria-hidden="true" layout="position" transition={{ layout: { duration: reduce ? 0 : motionValues.fast, ease: motionValues.smoothOut } }}>Together, we</motion.span>
+          <motion.span className="hero-word-shell" aria-hidden="true" layout="position" transition={{ layout: { duration: reduce ? 0 : motionValues.fast, ease: motionValues.smoothOut } }}>
+            <span className="hero-word-measure">{activeWord}.</span>
+            <AnimatePresence mode="sync" initial={false}>
+              <motion.span
+                key={activeWord}
+                className="hero-word"
+                initial={reduce ? false : { opacity: 0, y: "45%" }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduce ? {} : { opacity: 0, y: "-45%" }}
+                transition={{ duration: reduce ? 0 : motionValues.fast, ease: motionValues.smoothOut }}
+              >
+                {activeWord}<span className="hero-word-stop">.</span>
+              </motion.span>
+            </AnimatePresence>
+          </motion.span>
         </h1>
         <p>
           Drop into a room together. Talk face to face, share your screen and
