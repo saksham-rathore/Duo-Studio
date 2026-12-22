@@ -12,7 +12,6 @@ import {
   Mic,
   Wifi,
   Info,
-  Clock3,
   FolderOpen,
   Trash2,
   Download,
@@ -58,7 +57,7 @@ function useSettings() {
   }
   return [settings, save];
 }
-export function Shell({ children }) {
+export function Shell({ children, pageClass = "" }) {
   const path = usePathname();
   const [navOpen, setNavOpen] = useState(false);
   const [hoveredIndex, setHoveredIndex] = useState(null);
@@ -78,7 +77,7 @@ export function Shell({ children }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [navOpen]);
   return (
-    <div className="dashboard-shell">
+    <div className={`dashboard-shell ${pageClass}`}>
       <aside className={`dashboard-sidebar ${navOpen ? "nav-open" : ""}`}>
         <div className="sidebar-top">
           <a href="/dashboard/">
@@ -131,7 +130,7 @@ function Heading({ title, sub }) {
     </header>
   );
 }
-function SessionList({ rows }) {
+function SessionList({ rows, emptyText = "Your sessions show up here." }) {
   return rows.length ? (
     <div className="session-list">
       {rows.map((r) => (
@@ -149,8 +148,7 @@ function SessionList({ rows }) {
     </div>
   ) : (
     <div className="dash-empty">
-      <Clock3 size={22} aria-hidden="true" />
-      <span>Your sessions show up here.</span>
+      <span>{emptyText}</span>
     </div>
   );
 }
@@ -187,7 +185,7 @@ export function Overview() {
       devices.find((d) => d.deviceId === settings.micId)?.label ||
       "Default microphone";
   return (
-    <Shell>
+    <Shell pageClass="overview-page">
       <Heading
         title={`Welcome back, ${settings.displayName || "there"}.`}
         sub="Your space for conversations, files and recordings."
@@ -195,7 +193,7 @@ export function Overview() {
       <div className="overview-grid">
         <div className="card setup-card">
           <span className="mono">YOUR SETUP</span>
-          <h2>Everything in place.</h2>
+          <h2>Ready to connect.</h2>
           <div className="setup-lines">
             <span>
               <Camera size={16} />
@@ -225,25 +223,19 @@ export function Overview() {
         </div>
         <div className="card dark-card last-card">
           <span className="mono">LAST 30 DAYS</span>
-          <div>
-            <strong>{hours(summary.totalSeconds)}</strong>
-            <span>hours on call</span>
+          <div className="last-card-metrics">
+            <div><strong>{hours(summary.totalSeconds)}</strong><span>hours live</span></div>
+            <div><strong>{summary.sessions}</strong><span>sessions</span></div>
+            <div><strong>{summary.filesShared}</strong><span>files shared</span></div>
           </div>
-          <div>
-            <strong>{summary.sessions}</strong>
-            <span>sessions</span>
-          </div>
-          <div>
-            <strong>{summary.filesShared}</strong>
-            <span>files shared</span>
-          </div>
+          <div className="last-card-baseline" aria-hidden="true" />
         </div>
       </div>
       <div className="dash-subhead">
         <h2>Recent sessions</h2>
         <a href="/dashboard/usage/">View all</a>
       </div>
-      <SessionList rows={rows} />
+      <SessionList rows={rows} emptyText="Your recent sessions will appear here." />
     </Shell>
   );
 }
@@ -257,88 +249,82 @@ export function Usage() {
     historyStore.list(200).then(setRows);
   }, [days]);
   const max = Math.max(1, ...data.perDay.map((x) => x.hours));
+  const periodStart = new Date();
+  periodStart.setHours(0, 0, 0, 0);
+  periodStart.setDate(periodStart.getDate() - days + 1);
+  const periodRows = rows.filter((row) => row.startedAt >= periodStart.getTime());
+  const firstDay = data.perDay[0]?.date;
+  const firstDayLabel = firstDay
+    ? new Date(`${firstDay}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" })
+    : "";
   return (
-    <Shell>
-      <Heading
-        title="Usage."
-        sub="A clear view of your conversations on this device."
-      />
-      <Segmented
-        yellow
-        options={[7, 30, 90].map((n) => ({ label: `${n} days`, value: n }))}
-        value={days}
-        onChange={setDays}
-      />
+    <Shell pageClass="usage-page">
+      <div className="usage-top">
+        <Heading title="Usage." sub="How much time you spent together on this device." />
+        <Segmented
+          yellow
+          options={[7, 30, 90].map((n) => ({ label: `${n} days`, value: n }))}
+          value={days}
+          onChange={setDays}
+        />
+      </div>
       <div className="stats-grid">
         {[
-          ["Hours on call", hours(data.totalSeconds)],
-          ["Sessions", data.sessions],
-          ["Files shared", data.filesShared],
-          ["Recorded (MB)", bytes(data.recordedBytes)],
-        ].map(([t, v]) => (
+          ["Hours live", hours(data.totalSeconds), data.sessions ? `${data.sessions} sessions` : "No sessions yet"],
+          ["Sessions", data.sessions, `${hours(data.sessions ? data.totalSeconds / data.sessions : 0)} h avg each`],
+          ["Files shared", data.filesShared, "Sent and received"],
+          ["Recorded", `${Math.round(data.recordedBytes / 1024 / 1024)} MB`, "Saved on this device"],
+        ].map(([t, v, detail]) => (
           <div className="card stat-card" key={t}>
             <span>{t}</span>
             <strong>{v}</strong>
+            <small>{detail}</small>
           </div>
         ))}
       </div>
       <div className="card dark-card chart-card">
         <div className="chart-head">
-          <h2>Hours per day</h2>
-          <span className="mono">LAST {days} DAYS</span>
+          <h2>Hours live per day</h2>
+          <span>Hover a bar for details</span>
         </div>
-        <div
-          className="bar-chart"
-          role="img"
-          aria-label="Hours on call per day"
-        >
+        <div className="bar-chart" role="group" aria-label="Hours live per day">
           {data.perDay.map((d, i) => (
-            <button
-              key={d.date}
-              type="button"
-              aria-label={`${d.date}: ${d.hours.toFixed(2)} hours`}
-              onFocus={() => setTip(i)}
-              onBlur={() => setTip(-1)}
-              onMouseEnter={() => setTip(i)}
-              onMouseLeave={() => setTip(-1)}
-            >
-              <span
-                style={{ height: `${Math.max(2, (d.hours / max) * 100)}%` }}
-              />
-              {tip === i && (
-                <small>
-                  {d.date}
-                  <br />
-                  {d.hours.toFixed(2)} h
-                </small>
-              )}
-            </button>
+              <button
+                key={d.date}
+                type="button"
+                aria-label={`${d.date}: ${d.hours.toFixed(2)} hours`}
+                disabled={!d.hours}
+                onFocus={() => setTip(i)}
+                onBlur={() => setTip(-1)}
+                onMouseEnter={() => setTip(i)}
+                onMouseLeave={() => setTip(-1)}
+              >
+                <span
+                  style={{ height: d.hours ? `${Math.max(2, (d.hours / max) * 100)}%` : 0 }}
+                />
+                {tip === i && (
+                  <small>
+                    {d.date}
+                    <br />
+                    {d.hours.toFixed(2)} h
+                  </small>
+                )}
+              </button>
           ))}
         </div>
-        {!data.totalSeconds && (
-          <p className="chart-empty">Your call hours will appear here.</p>
-        )}
+        <div className="chart-axis"><span>{firstDayLabel}</span><span>Today</span></div>
       </div>
       <div className="card limits-card">
-        <h2>Limits</h2>
-        <div>
-          <span>Guests in your room: 1 of 1</span>
-          <progress value="1" max="1" />
-        </div>
-        <div>
-          <span>
-            Max file size:{" "}
-            {typeof window !== "undefined" && window.duo?.isElectron
-              ? "2 GB"
-              : "500 MB in browser"}
-          </span>
-          <progress value="1" max="1" />
-        </div>
+        <div className="limits-head"><h2>Room limits · Duo Studio</h2><a href="/studio/">Start a room <ArrowUpRight size={14} /></a></div>
+        <div className="limit-row"><div><span>Guests per room</span><span>1 guest</span></div><progress value="1" max="1" /></div>
+        <div className="limit-row"><div><span>Maximum file size</span><span>500 MB browser · 2 GB app</span></div><progress value="1" max="1" /></div>
       </div>
       <div className="dash-subhead">
         <h2>Sessions</h2>
       </div>
-      <SessionList rows={rows} />
+      {periodRows.length ? <SessionList rows={periodRows} /> : (
+        <div className="usage-sessions-empty">No sessions in this period. Start a room and your sessions will appear here.</div>
+      )}
     </Shell>
   );
 }
